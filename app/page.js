@@ -363,18 +363,18 @@ export default function Home() {
 // Fase en directo de un evento de hoy: magnesio (0-15 min), cordada (15 min - 2 h), cervezas (hasta fin del día)
 const QUOTES = [
   "La cima es opcional, volver es obligatorio.",
-  "Cada caída es una lección de cómo subir mejor.",
+  "Cada caída es una lección... o lessión.",
   "No mires lo que te falta, mira la siguiente presa.",
-  "La pared no se mueve, el que cambia eres tú.",
+  "Si la montaña no te sube a ti, sube tu a la montaña.",
   "Confía en tus pies, tus brazos te lo agradecerán.",
   "El mejor escalador es el que más disfruta.",
   "Hoy un proyecto, mañana un calentamiento.",
   "Respira, chapa y sigue.",
   "Si no te asusta un poco, no es tu límite.",
-  "Magnesio en las manos, ganas en la cabeza.",
+  "Magnesio en las manos, arnes entre las piernas.",
   "Las vías difíciles se escalan presa a presa.",
-  "Caer es parte del camino a encadenar.",
-  "¡Venga, venga, que la tienes!",
+  "Caer es parte del camino.",
+  "Tienes un pie ahi!",
   "La montaña no se conquista, se comparte.",
   "Primero la cabeza, luego los brazos.",
   "Cada minuto, es un minuto menos para las cervezas.",
@@ -384,7 +384,10 @@ const QUOTES = [
   "Subir una azul, no se merece un aplauso.",
   "Máxima altura, Máxima locura.",
   "El mes que viene venimos 2 veces por semana.",
-  "No es miedo a saltar, es respeto a la gravedad",
+  "No es miedo a saltar, es respeto a la gravedad.",
+  "El magnesio como la cocaina, se comparte.",
+  "Bajar culo, mover cadera.",
+  "Estirar antes de entrenar (este paso es opcional)",
 ];
 
 function livePhase(ev, now, todayKey) {
