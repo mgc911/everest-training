@@ -195,6 +195,7 @@ export default function Home() {
             {menu && (
               <div className="menu" role="menu">
                 <button role="menuitem" onClick={openProfile}>🎨 Editar avatar y nombre</button>
+                <a role="menuitem" href="https://wa.me/34604926762" target="_blank" rel="noopener noreferrer" onClick={() => setMenu(false)}>💬 Contacta con climbpro</a>
                 <button role="menuitem" onClick={signOut}>🚪 Salir</button>
               </div>
             )}
