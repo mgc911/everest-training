@@ -377,6 +377,13 @@ const QUOTES = [
   "¡Venga, venga, que la tienes!",
   "La montaña no se conquista, se comparte.",
   "Primero la cabeza, luego los brazos.",
+  "Cada minuto, es un minuto menos para las cervezas.",
+  "Estira los brazos Alex!",
+  "Para ser morada... aprieta.",
+  "Subil, y luego bajal.",
+  "Subir una azul, no se merece un aplauso.",
+  "Máxima altura, Máxima locura.",
+  "El mes que viene venimos 2 veces por semana.",
 ];
 
 function livePhase(ev, now, todayKey) {
