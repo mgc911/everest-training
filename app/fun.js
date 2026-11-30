@@ -182,3 +182,23 @@ export function Loader({ text = "Cargando…" }) {
     </div>
   );
 }
+
+/** 9. Los viernes: jarra de cerveza con burbujas y espuma */
+export function FridayBeer() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" className="beer" aria-label="¡Viernes!" role="img">
+      <g className="mug">
+        <path d="M17 9.5h1.6a2.4 2.4 0 0 1 0 4.8H17" fill="none" stroke="#b07a00" strokeWidth="1.8" />
+        <rect x="5" y="7.5" width="12" height="13.5" rx="2" fill="#f2b43c" stroke="#b07a00" strokeWidth="1.4" />
+        <path d="M8.5 11v7M13.5 11v7" stroke="#fff" strokeOpacity=".45" strokeWidth="1.2" strokeLinecap="round" />
+        <circle className="bub b1" cx="8" cy="18" r=".9" fill="#fff" />
+        <circle className="bub b2" cx="11" cy="19" r=".7" fill="#fff" />
+        <circle className="bub b3" cx="14" cy="18.5" r=".8" fill="#fff" />
+        <g className="foam" fill="#fffaf0" stroke="#e6dcc8" strokeWidth=".6">
+          <circle cx="7" cy="7" r="2.6" /><circle cx="10.5" cy="5.8" r="3" /><circle cx="14.5" cy="6.6" r="2.7" />
+          <path d="M14 8.5 Q15.6 9 15.3 11.2 Q14.6 12 14.2 11 Z" />
+        </g>
+      </g>
+    </svg>
+  );
+}

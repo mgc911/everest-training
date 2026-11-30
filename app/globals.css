@@ -173,3 +173,12 @@ dialog label { display: flex; flex-direction: column; gap: 4px; font-size: 13px;
 .day.empty h2 { min-width: 0; }
 .day.empty .sleepy span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 380px) { .day.empty .sleepy span { display: none; } }
+
+.beer { overflow: visible; flex: none; }
+.beer .mug { transform-box: view-box; transform-origin: 11px 21px; animation: cheers 3s ease-in-out infinite; }
+@keyframes cheers { 0%, 70%, 100% { transform: rotate(0); } 78% { transform: rotate(-14deg); } 86% { transform: rotate(8deg); } 92% { transform: rotate(-3deg); } }
+.beer .foam { transform-box: fill-box; transform-origin: center bottom; animation: foam 3s ease-in-out infinite; }
+@keyframes foam { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06, 1.1); } }
+.beer .bub { animation: bubble 1.8s ease-in infinite; opacity: 0; }
+.beer .b2 { animation-delay: .6s; } .beer .b3 { animation-delay: 1.2s; }
+@keyframes bubble { 0% { opacity: 0; transform: translateY(0); } 20% { opacity: .9; } 100% { opacity: 0; transform: translateY(-9px); } }
