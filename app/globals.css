@@ -405,3 +405,6 @@ html::-webkit-scrollbar { display: none; }
 .lv-drop.d2 { animation-name: lvdrop2; }
 @keyframes lvdrop2 { 0%, 36% { opacity: 0; transform: translate(0, 0); } 42% { opacity: 1; } 70% { opacity: 0; transform: translate(7px, -12px); } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .lv-art *, .lv-tag i { animation: none !important; } }
+
+/* Frase de motivación */
+.quote { margin: -4px 0 2px; text-align: center; font-size: 13px; font-style: italic; color: var(--muted); text-wrap: balance; }

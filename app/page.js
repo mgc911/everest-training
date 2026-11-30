@@ -104,6 +104,8 @@ export default function Home() {
 
   // La fecha de hoy se calcula en el navegador (no en el build) para que siempre sea la real
   const [now, setNow] = useState(null);
+  const [quote, setQuote] = useState("");
+  useEffect(() => { setQuote(QUOTES[Math.floor(Math.random() * QUOTES.length)]); }, []);
   useEffect(() => { setNow(new Date()); const t = setInterval(() => setNow(new Date()), 30000); return () => clearInterval(t); }, []);
   const todayKey = now ? iso(now) : "";
   const days = useMemo(() => {
@@ -223,6 +225,7 @@ export default function Home() {
       <Confetti burst={burst} />
       {session && !needsSetup && !editing && events === null && !error && <Loader text="Buscando eventos…" />}
       {session && profile && !needsSetup && !editing && <div className="days">
+        {quote && <p className="quote">“{quote}”</p>}
         {days.map((d, i) => {
           const list = (events || []).filter((e) => e.date === d.key);
           const isMonday = d.date.getDay() === 1;
@@ -358,6 +361,24 @@ export default function Home() {
 }
 
 // Fase en directo de un evento de hoy: magnesio (0-15 min), cordada (15 min - 2 h), cervezas (hasta fin del día)
+const QUOTES = [
+  "La cima es opcional, volver es obligatorio.",
+  "Cada caída es una lección de cómo subir mejor.",
+  "No mires lo que te falta, mira la siguiente presa.",
+  "La pared no se mueve, el que cambia eres tú.",
+  "Confía en tus pies, tus brazos te lo agradecerán.",
+  "El mejor escalador es el que más disfruta.",
+  "Hoy un proyecto, mañana un calentamiento.",
+  "Respira, chapa y sigue.",
+  "Si no te asusta un poco, no es tu límite.",
+  "Magnesio en las manos, ganas en la cabeza.",
+  "Las vías difíciles se escalan presa a presa.",
+  "Caer es parte del camino a encadenar.",
+  "¡Venga, venga, que la tienes!",
+  "La montaña no se conquista, se comparte.",
+  "Primero la cabeza, luego los brazos.",
+];
+
 function livePhase(ev, now, todayKey) {
   if (!now || ev.date !== todayKey || ev.going.length === 0) return null;
   const mins = (now - new Date(`${ev.date}T${ev.time}`)) / 60000;
