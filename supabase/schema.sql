@@ -157,7 +157,7 @@ language sql immutable set search_path = '' as $$
           jsonb_typeof(a->k) = 'number'
           and (a->>k) ~ '^\d{1,2}$'
           and (a->>k)::int < m)
-        from (values ('bg',10),('skin',8),('hair',10),('hairColor',8),('eyes',6),('mouth',6),('acc',6),('shirt',10)) v(k,m))
+        from (values ('bg',10),('skin',12),('hair',12),('hairColor',8),('eyes',6),('mouth',10),('acc',11),('shirt',10)) v(k,m))
   )
 $$;
 
