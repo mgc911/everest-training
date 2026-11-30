@@ -220,8 +220,8 @@ export default function Home() {
                 return (
                   <div key={ev.id} className="ev">
                     <RopeWall count={ev.going.length} />
-                    <div className="t">{ev.time} · {ev.title}</div>
-                    <div className="meta">{ev.place ? `${ev.place} · ` : ""}propuesto por <Person p={ev.creator} size={18} /></div>
+                    <div className="t">{ev.time} · {ev.title} - <Person p={ev.creator} size={20} /></div>
+                    {ev.place && <div className="meta">{ev.place}</div>}
                     <div className="ppl">
                       <div className="y"><YesIcon />Van ({ev.going.length}): {ev.going.length ? <People list={ev.going} /> : "nadie aún"}</div>
                       {ev.maybe.length > 0 && <div className="m"><MaybeIcon />Puede que sí ({ev.maybe.length}): <People list={ev.maybe} /></div>}
