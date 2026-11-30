@@ -3,7 +3,7 @@ import { Fragment, useEffect, useMemo, useRef, useState, useCallback } from "rea
 import { supabase, fetchEvents, friendlyError } from "@/lib/supabase";
 import { HOLIDAYS } from "@/lib/holidays";
 import { Avatar, AvatarEditor, seedAvatar, cleanAvatar, randomAvatar } from "./avatar";
-import { YesIcon, MaybeIcon, XMark, ClimberLogo, RopeWall, Confetti, TodaySun, FridayBeer, EventClock, RappelScroll, SleepyClimber, Ridge, Loader, GROUP_SIZE } from "./fun";
+import { YesIcon, MaybeIcon, XMark, ClimberLogo, RopeWall, Confetti, TodaySun, FridayBeer, EventClock, RappelScroll, LiveArt, SleepyClimber, Ridge, Loader, GROUP_SIZE } from "./fun";
 
 const DAYS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 const pad = (n) => String(n).padStart(2, "0");
@@ -104,7 +104,7 @@ export default function Home() {
 
   // La fecha de hoy se calcula en el navegador (no en el build) para que siempre sea la real
   const [now, setNow] = useState(null);
-  useEffect(() => { setNow(new Date()); }, []);
+  useEffect(() => { setNow(new Date()); const t = setInterval(() => setNow(new Date()), 30000); return () => clearInterval(t); }, []);
   const todayKey = now ? iso(now) : "";
   const days = useMemo(() => {
     if (!now) return [];
@@ -253,6 +253,22 @@ export default function Home() {
                     </div>
                   </div>
                 );
+                const phase = livePhase(ev, now, todayKey);
+                if (phase) {
+                  const end = new Date(`${ev.date}T${ev.time}`); end.setHours(end.getHours() + 2);
+                  const many = ev.going.length > 1;
+                  return (
+                    <div key={ev.id} className="ev live">
+                      <div className="lv-box"><LiveArt phase={phase} /></div>
+                      <div className="body">
+                        <span className="lv-tag"><i />{phase === "beer" ? "Después de escalar" : `En curso · hasta las ${String(end.getHours()).padStart(2, "0")}:${String(end.getMinutes()).padStart(2, "0")}`}</span>
+                        <div className="lv-who">{nameList(ev.going)} {phase === "beer" ? (many ? "están de cervezas." : "está de cervezas.") : (many ? "están escalando." : "está escalando.")}</div>
+                        <div className="lv-sub">{ev.title} · desde las {ev.time}</div>
+                        <span className="stack">{ev.going.slice(0, 6).map((p) => <Avatar key={p.id} avatar={p.avatar} title={p.name} size={22} />)}</span>
+                      </div>
+                    </div>
+                  );
+                }
                 return (
                   <div key={ev.id} className="ev">
                     <EventClock time={ev.time} />
@@ -339,6 +355,21 @@ export default function Home() {
       </dialog>
     </div>
   );
+}
+
+// Fase en directo de un evento de hoy: magnesio (0-15 min), cordada (15 min - 2 h), cervezas (hasta fin del día)
+function livePhase(ev, now, todayKey) {
+  if (!now || ev.date !== todayKey || ev.going.length === 0) return null;
+  const mins = (now - new Date(`${ev.date}T${ev.time}`)) / 60000;
+  if (mins < 0) return null;
+  return mins < 15 ? "chalk" : mins < 120 ? "rope" : "beer";
+}
+
+function nameList(list) {
+  const n = list.map((p) => p.name.split(" ")[0]);
+  if (n.length === 1) return n[0];
+  if (n.length <= 3) return `${n.slice(0, -1).join(", ")} y ${n[n.length - 1]}`;
+  return `${n.slice(0, 3).join(", ")} y ${n.length - 3} más`;
 }
 
 function Person({ p, size = 20 }) {

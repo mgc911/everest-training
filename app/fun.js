@@ -264,3 +264,78 @@ export function RappelScroll() {
     </div>
   );
 }
+
+/** 12. Tarjeta en directo: magnesio (0-15 min), cordada (15 min - 2 h) y cervezas (después) */
+const lvRot = (a, b, cx, cy, dur, delay = 0) => (
+  <animateTransform attributeName="transform" type="rotate" values={`${a} ${cx} ${cy};${b} ${cx} ${cy};${a} ${cx} ${cy}`} keyTimes="0;.5;1" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1" dur={`${dur}s`} begin={`${delay}s`} repeatCount="indefinite" />
+);
+const LV_HOLDS = [[18, 20, "#e0703a"], [52, 14, "#3b6fb6"], [84, 24, "#2f7d4a"], [30, 50, "#b07a00"], [86, 50, "#8e5bb5"], [16, 80, "#c0392b"], [50, 74, "#e0703a"], [88, 84, "#3b6fb6"]];
+export function LiveArt({ phase }) {
+  if (phase === "chalk") return (
+    <svg viewBox="0 0 104 104" className="lv-art lv-chalk" aria-hidden="true">
+      <rect width="104" height="104" fill="var(--wall)" />
+      <circle className="lv-puff" cx="44" cy="52" r="7" fill="#fff" />
+      <circle className="lv-puff p2" cx="58" cy="50" r="8" fill="#fff" />
+      <circle className="lv-puff p3" cx="51" cy="44" r="6" fill="#fff" />
+      <g className="lv-hand">
+        <path d="M45 -10 L45 24 L59 24 L59 -10Z" fill="#f2d3b3" stroke="var(--ink)" strokeWidth="2" />
+        <path d="M41 24 Q41 20 45 20 L60 20 Q64 20 64 24 L64 34 L41 34Z" fill="#f2d3b3" stroke="var(--ink)" strokeWidth="2" />
+        <path d="M42 33 L42 44 Q42 47 44.5 47 Q47 47 47 44 L47 33 M47 33 L47 46 Q47 49 49.5 49 Q52 49 52 46 L52 33 M52 33 L52 46 Q52 49 54.5 49 Q57 49 57 46 L57 33 M57 33 L57 43 Q57 46 59.5 46 Q62 46 62 43 L62 33" fill="#f2d3b3" stroke="var(--ink)" strokeWidth="1.8" />
+        <path d="M42 42 L62 42" stroke="#fff" strokeWidth="5" opacity=".85" />
+      </g>
+      <path d="M32 58 Q32 52 38 52 L66 52 Q72 52 72 58 L70 92 Q70 98 64 98 L40 98 Q34 98 34 92Z" fill="var(--accent)" stroke="var(--ink)" strokeWidth="2" />
+      <path d="M32 58 L72 58" stroke="var(--ink)" strokeWidth="2" />
+      <rect x="47" y="72" width="10" height="10" rx="2" fill="none" stroke="var(--card)" strokeWidth="2" />
+    </svg>
+  );
+  if (phase === "rope") return (
+    <svg viewBox="0 0 104 104" className="lv-art lv-rope" aria-hidden="true">
+      <rect width="104" height="104" fill="var(--wall)" />
+      {LV_HOLDS.map(([x, y, c]) => <ellipse key={`${x}-${y}`} cx={x} cy={y} rx="4.5" ry="3.2" fill={c} />)}
+      <rect y="92" width="104" height="12" fill="var(--rock)" />
+      <circle cx="70" cy="10" r="3" fill="none" stroke="var(--muted)" strokeWidth="2" />
+      <path d="M70 10 L30 80" stroke="var(--accent)" strokeWidth="2" fill="none" />
+      <line className="lv-line" x1="70" y1="13" x2="70" y2="74" stroke="var(--accent)" strokeWidth="2" />
+      <g transform="translate(70 82)">
+        <g className="lv-climb">
+          <g transform="scale(1.1)" className="lv-fig">
+            <circle cx="0" cy="-17" r="4.2" fill="var(--accent)" />
+            <path d="M0 -12 L0 0" />
+            <path d="M0 -10 L-7 -18">{lvRot(-22, 18, 0, -10, .8)}</path>
+            <path d="M0 -10 L7 -18">{lvRot(18, -22, 0, -10, .8)}</path>
+            <path d="M0 0 L-6 9">{lvRot(18, -14, 0, 0, .8)}</path>
+            <path d="M0 0 L6 9">{lvRot(-14, 18, 0, 0, .8)}</path>
+          </g>
+        </g>
+      </g>
+      <g transform="translate(30 82)">
+        <g className="lv-fig">
+          {lvRot(0, -6, 0, 10, .8)}
+          <circle cx="0" cy="-17" r="4.2" fill="var(--accent)" />
+          <path d="M0 -12 L0 0 M0 -9 L6 -4 M0 0 L-5 10 M0 0 L5 10" />
+        </g>
+      </g>
+    </svg>
+  );
+  const mug = (
+    <g>
+      <path d="M26 14h5a6 6 0 0 1 0 12h-5" fill="none" stroke="#b07a00" strokeWidth="3" />
+      <rect x="0" y="6" width="26" height="32" rx="4" fill="#f2b43c" stroke="#b07a00" strokeWidth="2.2" />
+      <path d="M7 13v18M19 13v18" stroke="#fff" strokeOpacity=".45" strokeWidth="2" strokeLinecap="round" />
+      <g fill="#fffaf0" stroke="#e6dcc8" strokeWidth="1"><circle cx="5" cy="6" r="5" /><circle cx="13" cy="3.5" r="6" /><circle cx="21" cy="6" r="5" /></g>
+    </g>
+  );
+  return (
+    <svg viewBox="0 0 104 104" className="lv-art lv-beer" aria-hidden="true">
+      <rect width="104" height="104" fill="var(--wall)" />
+      <rect y="86" width="104" height="18" fill="var(--rock)" />
+      <g className="lv-spark" stroke="var(--accent)" strokeWidth="2.4" strokeLinecap="round">
+        <path d="M52 22 L52 14" /><path d="M42 26 L37 20" /><path d="M62 26 L67 20" />
+      </g>
+      <circle className="lv-drop d1" cx="50" cy="34" r="2.2" fill="#fffaf0" />
+      <circle className="lv-drop d2" cx="55" cy="34" r="1.8" fill="#fffaf0" />
+      <g transform="translate(14 46)"><g className="lv-mug-l">{mug}</g></g>
+      <g transform="translate(90 46) scale(-1 1)"><g className="lv-mug-r">{mug}</g></g>
+    </svg>
+  );
+}
