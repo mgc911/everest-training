@@ -1,5 +1,6 @@
 "use client";
 import { Fragment, useEffect, useMemo, useRef, useState, useCallback } from "react";
+import { supabase, fetchEvents, friendlyError } from "@/lib/supabase";
 import { YesIcon, MaybeIcon, XMark, ClimberLogo, RopeWall, Confetti, TodaySun, SleepyClimber, Ridge, Loader, GROUP_SIZE } from "./fun";
 
 const DAYS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
@@ -8,8 +9,10 @@ const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate(
 const fmt = (d) => d.toLocaleDateString("es-ES", { day: "numeric", month: "short" });
 
 export default function Home() {
-  const [name, setName] = useState("");
-  const [nameDraft, setNameDraft] = useState("");
+  const [session, setSession] = useState(undefined); // undefined = comprobando
+  const [profile, setProfile] = useState(null);
+  const me = session?.user?.id || null;
+  const name = profile?.name || "";
   const [dayCount, setDayCount] = useState(28);
   const sentinel = useRef(null);
   const [events, setEvents] = useState(null);
@@ -20,19 +23,29 @@ export default function Home() {
   const [form, setForm] = useState(null);
   const dlg = useRef(null);
 
+  // Sesión de Google (Supabase Auth)
   useEffect(() => {
-    try { const n = localStorage.getItem("et-name"); if (n) setName(n); } catch {}
+    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    return () => sub.subscription.unsubscribe();
   }, []);
+  useEffect(() => {
+    if (!me) { setProfile(null); return; }
+    supabase.from("profiles").select("name, avatar_url").eq("id", me).single()
+      .then(({ data }) => setProfile(data || { name: session.user.user_metadata?.full_name || "Escalador" }));
+  }, [me]);
 
   const load = useCallback(async () => {
+    if (!me) return;
     try {
-      const r = await fetch("/api/events", { cache: "no-store" });
-      if (!r.ok) throw new Error();
-      setEvents((await r.json()).map((e) => ({ maybe: [], ...e })));
+      setEvents(await fetchEvents(me));
       setError("");
     } catch { setError("No se pudieron cargar los eventos."); }
-  }, []);
-  useEffect(() => { load(); const t = setInterval(load, 30000); return () => clearInterval(t); }, [load]);
+  }, [me]);
+  useEffect(() => { if (!me) return; load(); const t = setInterval(load, 30000); return () => clearInterval(t); }, [load, me]);
+
+  const signIn = () => supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin } });
+  const signOut = async () => { await supabase.auth.signOut(); setEvents(null); };
 
   // Confeti cuando un evento llega a GROUP_SIZE personas
   useEffect(() => {
@@ -67,15 +80,7 @@ export default function Home() {
     }, { rootMargin: "400px" });
     io.observe(el);
     return () => io.disconnect();
-  }, [now]);
-
-  function saveName(e) {
-    e.preventDefault();
-    const n = nameDraft.trim().slice(0, 40);
-    if (!n) return;
-    setName(n);
-    try { localStorage.setItem("et-name", n); } catch {}
-  }
+  }, [now, me]);
 
   function openForm(date) {
     setForm({ date, time: "18:00", title: "Rocódromo", place: "", err: "" });
@@ -89,32 +94,37 @@ export default function Home() {
       setForm({ ...form, confirmed: true, err: "", warn: clash.map((ev) => `"${ev.title}" de ${ev.createdBy}`).join(", ") });
       return;
     }
-    const r = await fetch("/api/events", {
-      method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ ...form, name }),
+    const { error: err } = await supabase.from("events").insert({
+      title: form.title.trim().slice(0, 80) || "Rocódromo",
+      date: form.date, time: form.time,
+      notes: form.place.trim().slice(0, 200),
+      created_by: me, created_by_name: name || "Escalador",
+    }).select("id").single().then(async (r) => {
+      if (!r.error) await supabase.from("rsvps").insert({ event_id: r.data.id, user_id: me, name: name || "Escalador", status: "yes" });
+      return r;
     });
-    if (!r.ok) { const j = await r.json().catch(() => ({})); setForm({ ...form, err: j.error || "Error al crear" }); return; }
+    if (err) { setForm({ ...form, err: friendlyError(err) }); return; }
     dlg.current?.close(); setForm(null); load();
   }
 
   async function rsvp(id, status) {
     setTap({ id, status, n: Date.now() });
     setEvents((evs) => evs.map((ev) => ev.id !== id ? ev : {
-      ...ev,
+      ...ev, mine: status,
       going: status === "yes" ? [...new Set([...ev.going, name])] : ev.going.filter((n) => n !== name),
       maybe: status === "maybe" ? [...new Set([...ev.maybe, name])] : ev.maybe.filter((n) => n !== name),
       notGoing: status === "no" ? [...new Set([...ev.notGoing, name])] : ev.notGoing.filter((n) => n !== name),
     }));
-    await fetch(`/api/events/${id}/rsvp`, {
-      method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ name, status }),
-    });
+    const { error: err } = await supabase.from("rsvps")
+      .upsert({ event_id: id, user_id: me, name: name || "Escalador", status }, { onConflict: "event_id,user_id" });
+    if (err) setError(friendlyError(err));
     load();
   }
 
   async function remove(id) {
     setEvents((evs) => evs.filter((e) => e.id !== id));
-    await fetch(`/api/events/${id}`, { method: "DELETE" });
+    const { error: err } = await supabase.from("events").delete().eq("id", id);
+    if (err) setError(friendlyError(err));
     load();
   }
 
@@ -127,23 +137,32 @@ export default function Home() {
     <div className="wrap">
       <header>
         <h1><ClimberLogo /> Everest <span>Training</span></h1>
-        {name ? (
-          <div className="who">Hola, <strong style={{ color: "var(--ink)" }}>{name}</strong>
-            <button className="btn small" onClick={() => { setNameDraft(name); setName(""); }}>Cambiar</button>
+        {session && (
+          <div className="who">
+            {profile?.avatar_url && <img className="avatar" src={profile.avatar_url} alt="" referrerPolicy="no-referrer" />}
+            Hola, <strong style={{ color: "var(--ink)" }}>{name || "…"}</strong>
+            <button className="btn small" onClick={signOut}>Salir</button>
           </div>
-        ) : (
-          <form className="who" onSubmit={saveName}>
-            <input placeholder="Tu nombre" value={nameDraft} onChange={(e) => setNameDraft(e.target.value)} autoFocus />
-            <button className="btn primary">Entrar</button>
-          </form>
         )}
       </header>
+
+      {session === undefined && <Loader text="Comprobando sesión…" />}
+      {session === null && (
+        <div className="login">
+          <SleepyClimber />
+          <p>Entra con tu cuenta de Google para ver los eventos del grupo y apuntarte.</p>
+          <button className="btn primary google" onClick={signIn}>
+            <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+            Entrar con Google
+          </button>
+        </div>
+      )}
 
       {error && <p className="err">{error}</p>}
 
       <Confetti burst={burst} />
-      {events === null && !error && <Loader text="Buscando eventos…" />}
-      <div className="days">
+      {session && events === null && !error && <Loader text="Buscando eventos…" />}
+      {session && <div className="days">
         {days.map((d, i) => {
           const list = (events || []).filter((e) => e.date === d.key);
           const isMonday = d.date.getDay() === 1;
@@ -156,7 +175,7 @@ export default function Home() {
               <h2><span className="dname">{d.key === todayKey && <><TodaySun />Hoy · </>}{d.label}</span> <small>{fmt(d.date)}</small></h2>
               {list.length === 0 && events !== null && <SleepyClimber />}
               {list.map((ev) => {
-                const mine = ev.going.includes(name) ? "yes" : ev.maybe.includes(name) ? "maybe" : ev.notGoing.includes(name) ? "no" : null;
+                const mine = ev.mine;
                 return (
                   <div key={ev.id} className="ev">
                     <RopeWall count={ev.going.length} />
@@ -167,25 +186,24 @@ export default function Home() {
                       {ev.maybe.length > 0 && <div className="m"><MaybeIcon />Puede que sí ({ev.maybe.length}): {ev.maybe.join(", ")}</div>}
                       {ev.notGoing.length > 0 && <div className="n"><XMark />No van ({ev.notGoing.length}): {ev.notGoing.join(", ")}</div>}
                     </div>
-                    {name && (
+                    {me && (
                       <div className="row">
                         <button className={`btn small yes${mine === "yes" ? " on" : ""}`} onClick={() => rsvp(ev.id, "yes")}>{(() => { const a = tap?.id === ev.id && tap.status === "yes"; return <YesIcon key={a ? tap.n : "s"} anim={a ? "snap" : null} />; })()}Voy</button>
                         <button className={`btn small maybe${mine === "maybe" ? " on" : ""}`} onClick={() => rsvp(ev.id, "maybe")}>{(() => { const a = tap?.id === ev.id && tap.status === "maybe"; return <MaybeIcon key={a ? tap.n : "s"} anim={a ? "swing" : null} />; })()}Puede que sí</button>
                         <button className={`btn small no${mine === "no" ? " on" : ""}`} onClick={() => rsvp(ev.id, "no")}>{(() => { const a = tap?.id === ev.id && tap.status === "no"; return <XMark key={a ? tap.n : "s"} anim={a} />; })()}No voy</button>
-                        {ev.createdBy === name && <button className="btn small" onClick={() => remove(ev.id)}>Borrar</button>}
+                        {ev.createdById === me && <button className="btn small" onClick={() => remove(ev.id)}>Borrar</button>}
                       </div>
                     )}
                   </div>
                 );
               })}
-              {name && <button className="btn small add" onClick={() => openForm(d.key)}>+ Proponer evento</button>}
+              {me && <button className="btn small add" onClick={() => openForm(d.key)}>+ Proponer evento</button>}
             </section>
             </Fragment>
           );
         })}
         <div ref={sentinel}><Loader text="Cargando más días…" /></div>
-      </div>
-      {!name && <p className="empty" style={{ marginTop: 16 }}>Escribe tu nombre arriba para proponer eventos y responder.</p>}
+      </div>}
 
       <dialog ref={dlg} onClose={() => setForm(null)}>
         {form && (
