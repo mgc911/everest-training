@@ -1,6 +1,7 @@
 "use client";
 import { Fragment, useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { supabase, fetchEvents, friendlyError } from "@/lib/supabase";
+import { Avatar, AvatarEditor, seedAvatar, cleanAvatar } from "./avatar";
 import { YesIcon, MaybeIcon, XMark, ClimberLogo, RopeWall, Confetti, TodaySun, SleepyClimber, Ridge, Loader, GROUP_SIZE } from "./fun";
 
 const DAYS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
@@ -22,6 +23,9 @@ export default function Home() {
   const [error, setError] = useState("");
   const [form, setForm] = useState(null);
   const dlg = useRef(null);
+  const [menu, setMenu] = useState(false);
+  const [edit, setEdit] = useState(null); // { name, avatar, err, saving, first }
+  const profDlg = useRef(null);
 
   // Sesión de Google (Supabase Auth)
   useEffect(() => {
@@ -31,8 +35,8 @@ export default function Home() {
   }, []);
   useEffect(() => {
     if (!me) { setProfile(null); return; }
-    supabase.from("profiles").select("name, avatar_url").eq("id", me).single()
-      .then(({ data }) => setProfile(data || { name: session.user.user_metadata?.full_name || "Escalador" }));
+    supabase.from("profiles").select("name, avatar").eq("id", me).single()
+      .then(({ data }) => setProfile(data || { name: session.user.user_metadata?.full_name || "Escalador", avatar: null }));
   }, [me]);
 
   const load = useCallback(async () => {
@@ -45,7 +49,35 @@ export default function Home() {
   useEffect(() => { if (!me) return; load(); const t = setInterval(load, 30000); return () => clearInterval(t); }, [load, me]);
 
   const signIn = () => supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin } });
-  const signOut = async () => { await supabase.auth.signOut(); setEvents(null); };
+  const signOut = async () => { setMenu(false); await supabase.auth.signOut(); setEvents(null); };
+  const needsSetup = Boolean(me && profile && !cleanAvatar(profile.avatar));
+  const meP = { id: me, name: name || "Escalador", avatar: profile?.avatar || null };
+
+  // Cerrar el menú de usuario al pulsar fuera
+  useEffect(() => {
+    if (!menu) return;
+    const close = (e) => { if (!e.target.closest?.(".usermenu")) setMenu(false); };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [menu]);
+
+  function openProfile() {
+    setMenu(false);
+    setEdit({ name, avatar: cleanAvatar(profile?.avatar) || seedAvatar(me), err: "" });
+    setTimeout(() => profDlg.current?.showModal(), 0);
+  }
+
+  async function saveProfile(ed, done) {
+    const clean = ed.name.trim().slice(0, 60);
+    if (!clean) return { err: "Escribe tu nombre." };
+    const avatar = cleanAvatar(ed.avatar);
+    const { error: err } = await supabase.from("profiles").update({ name: clean, avatar }).eq("id", me);
+    if (err) return { err: friendlyError(err) };
+    setProfile((p) => ({ ...p, name: clean, avatar }));
+    load();
+    done?.();
+    return {};
+  }
 
   // Confeti cuando un evento llega a GROUP_SIZE personas
   useEffect(() => {
@@ -91,7 +123,7 @@ export default function Home() {
     e.preventDefault();
     const clash = (events || []).filter((ev) => ev.date === form.date && ev.time === form.time);
     if (clash.length && !form.confirmed) {
-      setForm({ ...form, confirmed: true, err: "", warn: clash.map((ev) => `"${ev.title}" de ${ev.createdBy}`).join(", ") });
+      setForm({ ...form, confirmed: true, err: "", warn: clash.map((ev) => `"${ev.title}" de ${ev.creator.name}`).join(", ") });
       return;
     }
     const { error: err } = await supabase.from("events").insert({
@@ -109,11 +141,10 @@ export default function Home() {
 
   async function rsvp(id, status) {
     setTap({ id, status, n: Date.now() });
+    const put = (list, s) => { const rest = list.filter((p) => p.id !== me); return status === s ? [...rest, meP] : rest; };
     setEvents((evs) => evs.map((ev) => ev.id !== id ? ev : {
       ...ev, mine: status,
-      going: status === "yes" ? [...new Set([...ev.going, name])] : ev.going.filter((n) => n !== name),
-      maybe: status === "maybe" ? [...new Set([...ev.maybe, name])] : ev.maybe.filter((n) => n !== name),
-      notGoing: status === "no" ? [...new Set([...ev.notGoing, name])] : ev.notGoing.filter((n) => n !== name),
+      going: put(ev.going, "yes"), maybe: put(ev.maybe, "maybe"), notGoing: put(ev.notGoing, "no"),
     }));
     const { error: err } = await supabase.from("rsvps")
       .upsert({ event_id: id, user_id: me, name: name || "Escalador", status }, { onConflict: "event_id,user_id" });
@@ -138,10 +169,18 @@ export default function Home() {
       <header>
         <h1><ClimberLogo /> Everest <span>Training</span></h1>
         {session && (
-          <div className="who">
-            {profile?.avatar_url && <img className="avatar" src={profile.avatar_url} alt="" referrerPolicy="no-referrer" />}
-            Hola, <strong style={{ color: "var(--ink)" }}>{name || "…"}</strong>
-            <button className="btn small" onClick={signOut}>Salir</button>
+          <div className="usermenu">
+            <button className="who" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
+              <Avatar avatar={profile?.avatar} title={name} size={32} />
+              <span>Hola, <strong>{name || "…"}</strong></span>
+              <span className="caret" aria-hidden="true">▾</span>
+            </button>
+            {menu && (
+              <div className="menu" role="menu">
+                <button role="menuitem" onClick={openProfile}>🎨 Editar avatar y nombre</button>
+                <button role="menuitem" onClick={signOut}>🚪 Salir</button>
+              </div>
+            )}
           </div>
         )}
       </header>
@@ -160,9 +199,11 @@ export default function Home() {
 
       {error && <p className="err">{error}</p>}
 
+      {needsSetup && <ProfileSetup initialName={name} seed={me} onSave={saveProfile} />}
+
       <Confetti burst={burst} />
-      {session && events === null && !error && <Loader text="Buscando eventos…" />}
-      {session && <div className="days">
+      {session && !needsSetup && events === null && !error && <Loader text="Buscando eventos…" />}
+      {session && profile && !needsSetup && <div className="days">
         {days.map((d, i) => {
           const list = (events || []).filter((e) => e.date === d.key);
           const isMonday = d.date.getDay() === 1;
@@ -180,11 +221,11 @@ export default function Home() {
                   <div key={ev.id} className="ev">
                     <RopeWall count={ev.going.length} />
                     <div className="t">{ev.time} · {ev.title}</div>
-                    <div className="meta">{ev.place ? `${ev.place} · ` : ""}propuesto por {ev.createdBy}</div>
+                    <div className="meta">{ev.place ? `${ev.place} · ` : ""}propuesto por <Person p={ev.creator} size={18} /></div>
                     <div className="ppl">
-                      <div className="y"><YesIcon />Van ({ev.going.length}): {ev.going.join(", ") || "nadie aún"}</div>
-                      {ev.maybe.length > 0 && <div className="m"><MaybeIcon />Puede que sí ({ev.maybe.length}): {ev.maybe.join(", ")}</div>}
-                      {ev.notGoing.length > 0 && <div className="n"><XMark />No van ({ev.notGoing.length}): {ev.notGoing.join(", ")}</div>}
+                      <div className="y"><YesIcon />Van ({ev.going.length}): {ev.going.length ? <People list={ev.going} /> : "nadie aún"}</div>
+                      {ev.maybe.length > 0 && <div className="m"><MaybeIcon />Puede que sí ({ev.maybe.length}): <People list={ev.maybe} /></div>}
+                      {ev.notGoing.length > 0 && <div className="n"><XMark />No van ({ev.notGoing.length}): <People list={ev.notGoing} /></div>}
                     </div>
                     {me && (
                       <div className="row">
@@ -204,6 +245,26 @@ export default function Home() {
         })}
         <div ref={sentinel}><Loader text="Cargando más días…" /></div>
       </div>}
+
+      <dialog ref={profDlg} className="profile-dlg" onClose={() => setEdit(null)}>
+        {edit && (
+          <form onSubmit={async (e) => {
+            e.preventDefault();
+            setEdit({ ...edit, saving: true, err: "" });
+            const r = await saveProfile(edit, () => profDlg.current?.close());
+            if (r.err) setEdit((x) => x && { ...x, saving: false, err: r.err });
+          }}>
+            <strong>Tu perfil</strong>
+            <label>Nombre<input value={edit.name} maxLength={60} required onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></label>
+            <AvatarEditor value={edit.avatar} onChange={(avatar) => setEdit({ ...edit, avatar })} />
+            {edit.err && <span className="err">{edit.err}</span>}
+            <div className="row" style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+              <button type="button" className="btn" onClick={() => profDlg.current?.close()}>Cancelar</button>
+              <button className="btn primary" disabled={edit.saving}>{edit.saving ? "Guardando…" : "Guardar"}</button>
+            </div>
+          </form>
+        )}
+      </dialog>
 
       <dialog ref={dlg} onClose={() => setForm(null)}>
         {form && (
@@ -229,5 +290,34 @@ export default function Home() {
         )}
       </dialog>
     </div>
+  );
+}
+
+function Person({ p, size = 20 }) {
+  return <span className="person"><Avatar avatar={p.avatar} title={p.name} size={size} />{p.name}</span>;
+}
+
+function People({ list }) {
+  return <span className="people">{list.map((p) => <Person key={p.id} p={p} />)}</span>;
+}
+
+/** Primera vez: cada persona crea su avatar antes de ver los eventos */
+function ProfileSetup({ initialName, seed, onSave }) {
+  const [ed, setEd] = useState(() => ({ name: initialName || "", avatar: seedAvatar(seed || "") }));
+  const [err, setErr] = useState("");
+  const [saving, setSaving] = useState(false);
+  return (
+    <form className="setup" onSubmit={async (e) => {
+      e.preventDefault(); setSaving(true); setErr("");
+      const r = await onSave(ed);
+      if (r.err) { setErr(r.err); setSaving(false); }
+    }}>
+      <h2>¡Bienvenido a la cordada! 🧗</h2>
+      <p>Antes de empezar, crea tu avatar. Así el grupo te reconocerá en cada evento. Podrás cambiarlo cuando quieras desde tu menú.</p>
+      <label>Tu nombre<input value={ed.name} maxLength={60} required onChange={(e) => setEd({ ...ed, name: e.target.value })} /></label>
+      <AvatarEditor value={ed.avatar} onChange={(avatar) => setEd({ ...ed, avatar })} />
+      {err && <span className="err">{err}</span>}
+      <button className="btn primary big" disabled={saving}>{saving ? "Guardando…" : "Guardar y entrar"}</button>
+    </form>
   );
 }

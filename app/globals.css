@@ -131,3 +131,33 @@ dialog label { display: flex; flex-direction: column; gap: 4px; font-size: 13px;
 .login p { margin: 0; color: var(--muted); }
 .login .sleepy { flex-direction: column; }
 .btn.google { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; }
+
+/* ---------- Avatares y menú de usuario ---------- */
+.avatar-svg { flex: none; border-radius: 50%; display: inline-block; vertical-align: middle; box-shadow: 0 0 0 1px var(--line); }
+.usermenu { position: relative; }
+.who { display: flex; gap: 8px; align-items: center; color: var(--muted); background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px 3px 3px; cursor: pointer; }
+.who strong { color: var(--ink); }
+.who .caret { font-size: 11px; }
+.menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 4px; min-width: 220px; box-shadow: 0 8px 24px rgba(0,0,0,.12); display: flex; flex-direction: column; }
+.menu button { text-align: left; background: none; border: 0; color: var(--ink); padding: 8px 10px; border-radius: 6px; cursor: pointer; }
+.menu button:hover, .menu button:focus-visible { background: var(--bg); }
+.person { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.people { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; margin-left: 4px; }
+.ppl > div { flex-wrap: wrap; }
+.meta .person { color: var(--ink); }
+.setup { max-width: 560px; margin: 16px auto; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.setup h2 { margin: 0; font-size: 20px; }
+.setup p { margin: 0; color: var(--muted); }
+.setup label, .profile-dlg label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.btn.big { padding: 10px 18px; font-size: 16px; }
+.profile-dlg { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); }
+.av-editor { display: flex; flex-direction: column; gap: 12px; }
+.av-preview { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.av-preview .avatar-svg { box-shadow: 0 0 0 3px var(--accent); }
+.av-opts { display: flex; flex-direction: column; gap: 10px; }
+.av-label { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; display: block; margin-bottom: 4px; }
+.av-choices { display: flex; flex-wrap: wrap; gap: 6px; }
+.av-choice { border: 2px solid transparent; background: var(--bg); border-radius: 50%; padding: 0; width: 44px; height: 44px; display: grid; overflow: hidden; place-items: center; cursor: pointer; }
+.av-choice.swatch { width: 30px; height: 30px; border-color: var(--line); }
+.av-choice.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.av-choice .avatar-svg { box-shadow: none; }
