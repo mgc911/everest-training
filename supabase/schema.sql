@@ -74,7 +74,7 @@ create trigger events_stamp before insert on public.events
 create trigger rsvps_stamp before insert or update on public.rsvps
   for each row execute function public.stamp_identity();
 
--- Límite de peticiones: 10 eventos por hora y 60 respuestas por hora por persona
+-- Límite de peticiones: 10 eventos por hora y 120 cambios de respuesta por hora por persona (un upsert cuenta doble)
 create table public.rate_log (
   user_id uuid not null,
   kind text not null,
@@ -87,7 +87,7 @@ language plpgsql security definer set search_path = '' as $$
 declare k text; lim int; n int;
 begin
   if auth.uid() is null then return new; end if;
-  if tg_table_name = 'events' then k := 'event'; lim := 10; else k := 'rsvp'; lim := 60; end if;
+  if tg_table_name = 'events' then k := 'event'; lim := 10; else k := 'rsvp'; lim := 120; end if;
   select count(*) into n from public.rate_log
     where user_id = auth.uid() and kind = k and at > now() - interval '1 hour';
   if n >= lim then
@@ -133,14 +133,16 @@ create policy "borrar solo tu respuesta" on public.rsvps for delete to authentic
 
 revoke all on public.rate_log from anon, authenticated;
 revoke all on public.events, public.rsvps, public.profiles from anon;
+revoke all on public.events, public.rsvps, public.profiles from authenticated;
 grant select, insert, delete on public.events to authenticated;
 grant select, insert, update, delete on public.rsvps to authenticated;
 grant select on public.profiles to authenticated;
-revoke update on public.events from authenticated;
+
+revoke execute on function public.handle_new_user(), public.stamp_identity(), public.rate_limit(), public.check_event_date() from anon, authenticated, public;
 
 -- Limpieza automática: cada noche borra eventos de hace más de 30 días
 create extension if not exists pg_cron;
-select cron.schedule('limpiar-eventos-antiguos', '15 3 * * *', $$
+select cron.schedule('limpiar-eventos-antiguos', '15 3 * * *', $cron$
   delete from public.events where date < current_date - 30;
   delete from public.rate_log where at < now() - interval '1 day';
-$$);
+$cron$);
