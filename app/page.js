@@ -121,7 +121,7 @@ export default function Home() {
 
   async function submit(e) {
     e.preventDefault();
-    const clash = (events || []).filter((ev) => ev.date === form.date && ev.time === form.time);
+    const clash = (events || []).filter((ev) => !ev.cancelled && ev.date === form.date && ev.time === form.time);
     if (clash.length && !form.confirmed) {
       setForm({ ...form, confirmed: true, err: "", warn: clash.map((ev) => `"${ev.title}" de ${ev.creator.name}`).join(", ") });
       return;
@@ -152,9 +152,13 @@ export default function Home() {
     load();
   }
 
-  async function remove(id) {
-    setEvents((evs) => evs.filter((e) => e.id !== id));
-    const { error: err } = await supabase.from("events").delete().eq("id", id);
+  async function cancelEvent(id) {
+    setEvents((evs) => evs.flatMap((e) => {
+      if (e.id !== id) return [e];
+      const others = [...e.going, ...e.maybe, ...e.notGoing].some((p) => p.id !== me);
+      return others ? [{ ...e, cancelled: true }] : [];
+    }));
+    const { error: err } = await supabase.rpc("cancel_event", { p_id: id });
     if (err) setError(friendlyError(err));
     load();
   }
@@ -217,6 +221,12 @@ export default function Home() {
               {list.length === 0 && events !== null && <SleepyClimber />}
               {list.map((ev) => {
                 const mine = ev.mine;
+                if (ev.cancelled) return (
+                  <div key={ev.id} className="ev cancelled">
+                    <div className="t"><s>{ev.time} · {ev.title}</s> - <Person p={ev.creator} size={18} /></div>
+                    <div className="meta">🚫 Este evento ha sido cancelado</div>
+                  </div>
+                );
                 return (
                   <div key={ev.id} className="ev">
                     <RopeWall count={ev.going.length} />
@@ -232,7 +242,7 @@ export default function Home() {
                         <button className={`btn small yes${mine === "yes" ? " on" : ""}`} onClick={() => rsvp(ev.id, "yes")}>{(() => { const a = tap?.id === ev.id && tap.status === "yes"; return <YesIcon key={a ? tap.n : "s"} anim={a ? "snap" : null} />; })()}Voy</button>
                         <button className={`btn small maybe${mine === "maybe" ? " on" : ""}`} onClick={() => rsvp(ev.id, "maybe")}>{(() => { const a = tap?.id === ev.id && tap.status === "maybe"; return <MaybeIcon key={a ? tap.n : "s"} anim={a ? "swing" : null} />; })()}Puede que sí</button>
                         <button className={`btn small no${mine === "no" ? " on" : ""}`} onClick={() => rsvp(ev.id, "no")}>{(() => { const a = tap?.id === ev.id && tap.status === "no"; return <XMark key={a ? tap.n : "s"} anim={a} />; })()}No voy</button>
-                        {ev.createdById === me && <button className="btn small" onClick={() => remove(ev.id)}>Borrar</button>}
+                        {ev.createdById === me && <button className="btn small" onClick={() => cancelEvent(ev.id)}>Cancelar evento</button>}
                       </div>
                     )}
                   </div>

@@ -161,3 +161,6 @@ dialog label { display: flex; flex-direction: column; gap: 4px; font-size: 13px;
 .av-choice.swatch { width: 30px; height: 30px; border-color: var(--line); }
 .av-choice.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .av-choice .avatar-svg { box-shadow: none; }
+.ev.cancelled { min-height: 0; padding: 6px 8px; gap: 2px; background: var(--bg); color: var(--muted); border-style: dashed; filter: grayscale(1); opacity: .8; }
+.ev.cancelled .t { font-weight: 500; font-size: 14px; }
+.ev.cancelled .meta { font-size: 12px; }
