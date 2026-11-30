@@ -170,13 +170,14 @@ export default function Home() {
 
   return (
     <div className="wrap">
-      <header>
-        <h1><ClimberLogo /> Everest <span>Training</span></h1>
+      <header className="top">
+        <h1><ClimberLogo /> <span className="brand">Everest <span>Training</span></span></h1>
+        {me && profile && !needsSetup && <button className="btn primary newev" onClick={() => openForm(todayKey)}>+ Evento</button>}
         {session && (
           <div className="usermenu">
             <button className="who" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
               <Avatar avatar={profile?.avatar} title={name} size={32} />
-              <span>Hola, <strong>{name || "…"}</strong></span>
+              <span className="hello">Hola, <strong>{name || "…"}</strong></span>
               <span className="caret" aria-hidden="true">▾</span>
             </button>
             {menu && (
@@ -217,38 +218,51 @@ export default function Home() {
               <div className="sep"><span>{i === 0 && !isMonday ? `Esta semana · hasta el ${fmt(new Date(d.date.getFullYear(), d.date.getMonth(), d.date.getDate() + ((7 - d.date.getDay()) % 7)))}` : weekLabel(d.date)}</span><Ridge /></div>
             )}
             <section className={`day${d.key === todayKey ? " today" : ""}${list.length === 0 && events !== null ? " empty" : ""}`}>
-              <h2><span className={`dname${d.date.getDay() % 6 === 0 ? " weekend" : ""}`}>{d.key === todayKey && <><TodaySun />Hoy · </>}<span className="dlabel"><span className="ini">{d.label[0]}</span>{d.label.slice(1)}</span>{d.date.getDay() === 5 && <FridayBeer />}</span> <small>{fmt(d.date)}</small></h2>
-              {list.length === 0 && events !== null && <SleepyClimber />}
+              <h2>
+                <span className={`dname${d.date.getDay() % 6 === 0 ? " weekend" : ""}`}>{d.key === todayKey && <><TodaySun />Hoy · </>}<span className="dlabel"><span className="ini">{d.label[0]}</span>{d.label.slice(1)}</span>{d.date.getDay() === 5 && <FridayBeer />}</span>
+                <small>{fmt(d.date)}</small>
+                {list.length === 0 && events !== null && d.key === todayKey && <SleepyClimber />}
+                <span className="fill" />
+                {me && <button className="plus" onClick={() => openForm(d.key)} aria-label={`Proponer evento el ${d.label.toLowerCase()} ${fmt(d.date)}`} title="Proponer evento">+</button>}
+              </h2>
               {list.map((ev) => {
                 const mine = ev.mine;
+                const [hh, mm] = ev.time.split(":");
                 if (ev.cancelled) return (
                   <div key={ev.id} className="ev cancelled">
-                    <div className="t"><s>{ev.time} · {ev.title}</s> - <Person p={ev.creator} size={18} /></div>
-                    <div className="meta">🚫 Este evento ha sido cancelado</div>
+                    <div className="when"><b>{hh}</b><span>{mm}</span></div>
+                    <div className="body">
+                      <div className="t"><s>{ev.title}</s> - <Person p={ev.creator} size={18} /></div>
+                      <div className="meta">🚫 Este evento ha sido cancelado</div>
+                    </div>
                   </div>
                 );
                 return (
                   <div key={ev.id} className="ev">
-                    <RopeWall count={ev.going.length} />
-                    <div className="t">{ev.time} · {ev.title} - <Person p={ev.creator} size={20} /></div>
-                    {ev.place && <div className="meta">{ev.place}</div>}
-                    <div className="ppl">
-                      <div className="y"><YesIcon />Van ({ev.going.length}): {ev.going.length ? <People list={ev.going} /> : "nadie aún"}</div>
-                      {ev.maybe.length > 0 && <div className="m"><MaybeIcon />Puede que sí ({ev.maybe.length}): <People list={ev.maybe} /></div>}
-                      {ev.notGoing.length > 0 && <div className="n"><XMark />No van ({ev.notGoing.length}): <People list={ev.notGoing} /></div>}
+                    <div className="when"><b>{hh}</b><span>{mm}</span></div>
+                    <div className="body">
+                      <div className="t">{ev.title} - <Person p={ev.creator} size={20} /></div>
+                      {ev.place && <div className="meta">{ev.place}</div>}
+                      <div className="ppl">
+                        <Crowd cls="y" icon={<YesIcon />} label="Van" list={ev.going} empty="nadie aún" />
+                        {ev.maybe.length > 0 && <Crowd cls="m" icon={<MaybeIcon />} label="Puede que sí" list={ev.maybe} />}
+                        {ev.notGoing.length > 0 && <Crowd cls="n" icon={<XMark />} label="No van" list={ev.notGoing} />}
+                      </div>
                     </div>
+                    <RopeWall count={ev.going.length} />
                     {me && (
-                      <div className="row">
-                        <button className={`btn small yes${mine === "yes" ? " on" : ""}`} onClick={() => rsvp(ev.id, "yes")}>{(() => { const a = tap?.id === ev.id && tap.status === "yes"; return <YesIcon key={a ? tap.n : "s"} anim={a ? "snap" : null} />; })()}Voy</button>
-                        <button className={`btn small maybe${mine === "maybe" ? " on" : ""}`} onClick={() => rsvp(ev.id, "maybe")}>{(() => { const a = tap?.id === ev.id && tap.status === "maybe"; return <MaybeIcon key={a ? tap.n : "s"} anim={a ? "swing" : null} />; })()}Puede que sí</button>
-                        <button className={`btn small no${mine === "no" ? " on" : ""}`} onClick={() => rsvp(ev.id, "no")}>{(() => { const a = tap?.id === ev.id && tap.status === "no"; return <XMark key={a ? tap.n : "s"} anim={a} />; })()}No voy</button>
-                        {ev.createdById === me && <button className="btn small" onClick={() => cancelEvent(ev.id)}>Cancelar evento</button>}
+                      <div className="rsvp">
+                        <div className="seg" role="group" aria-label="Tu respuesta">
+                          <button aria-pressed={mine === "yes"} className={`yes${mine === "yes" ? " on" : ""}`} onClick={() => rsvp(ev.id, "yes")}>{(() => { const a = tap?.id === ev.id && tap.status === "yes"; return <YesIcon key={a ? tap.n : "s"} anim={a ? "snap" : null} />; })()}Voy</button>
+                          <button aria-pressed={mine === "maybe"} className={`maybe${mine === "maybe" ? " on" : ""}`} onClick={() => rsvp(ev.id, "maybe")}>{(() => { const a = tap?.id === ev.id && tap.status === "maybe"; return <MaybeIcon key={a ? tap.n : "s"} anim={a ? "swing" : null} />; })()}Puede que sí</button>
+                          <button aria-pressed={mine === "no"} className={`no${mine === "no" ? " on" : ""}`} onClick={() => rsvp(ev.id, "no")}>{(() => { const a = tap?.id === ev.id && tap.status === "no"; return <XMark key={a ? tap.n : "s"} anim={a} />; })()}No voy</button>
+                        </div>
+                        {ev.createdById === me && <button className="linkbtn" onClick={() => cancelEvent(ev.id)}>Cancelar evento</button>}
                       </div>
                     )}
                   </div>
                 );
               })}
-              {me && <button className="btn small add" onClick={() => openForm(d.key)}>+ Proponer evento</button>}
             </section>
             </Fragment>
           );
@@ -305,6 +319,20 @@ export default function Home() {
 
 function Person({ p, size = 20 }) {
   return <span className="person"><Avatar avatar={p.avatar} title={p.name} size={size} />{p.name}</span>;
+}
+
+/** Fila de avatares superpuestos + nombres resumidos */
+function Crowd({ cls, icon, label, list, empty }) {
+  const names = list.map((p) => p.name.split(" ")[0]);
+  const text = names.length <= 3 ? names.join(", ") : `${names.slice(0, 2).join(", ")} y ${names.length - 2} más`;
+  return (
+    <div className={`crowd ${cls}`} title={list.map((p) => p.name).join(", ")}>
+      {icon}
+      <span className="lbl">{label} ({list.length})</span>
+      {list.length > 0 && <span className="stack">{list.slice(0, 6).map((p) => <Avatar key={p.id} avatar={p.avatar} title={p.name} size={24} />)}</span>}
+      <span className="names">{list.length ? text : empty}</span>
+    </div>
+  );
 }
 
 function People({ list }) {
