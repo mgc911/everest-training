@@ -216,7 +216,7 @@ export default function Home() {
             {(i === 0 || isMonday) && (
               <div className="sep"><span>{i === 0 && !isMonday ? `Esta semana · hasta el ${fmt(new Date(d.date.getFullYear(), d.date.getMonth(), d.date.getDate() + ((7 - d.date.getDay()) % 7)))}` : weekLabel(d.date)}</span><Ridge /></div>
             )}
-            <section className={`day${d.key === todayKey ? " today" : ""}`}>
+            <section className={`day${d.key === todayKey ? " today" : ""}${list.length === 0 && events !== null ? " empty" : ""}`}>
               <h2><span className="dname">{d.key === todayKey && <><TodaySun />Hoy · </>}{d.label}</span> <small>{fmt(d.date)}</small></h2>
               {list.length === 0 && events !== null && <SleepyClimber />}
               {list.map((ev) => {

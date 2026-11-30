@@ -164,3 +164,12 @@ dialog label { display: flex; flex-direction: column; gap: 4px; font-size: 13px;
 .ev.cancelled { min-height: 0; padding: 6px 8px; gap: 2px; background: var(--bg); color: var(--muted); border-style: dashed; filter: grayscale(1); opacity: .8; }
 .ev.cancelled .t { font-weight: 500; font-size: 14px; }
 .ev.cancelled .meta { font-size: 12px; }
+/* Días sin eventos: tarjeta compacta en una sola fila */
+.day.empty { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 10px; }
+.day.empty h2 { flex: 0 0 auto; min-width: 128px; justify-content: flex-start; gap: 6px; }
+.day.empty .sleepy { flex: 1; gap: 6px; font-size: 12px; min-width: 0; }
+.day.empty .sleepy svg { width: 22px; height: 24px; }
+.day.empty .add { align-self: center; margin-left: auto; }
+.day.empty h2 { min-width: 0; }
+.day.empty .sleepy span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 380px) { .day.empty .sleepy span { display: none; } }
