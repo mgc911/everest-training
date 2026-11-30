@@ -230,9 +230,9 @@ export function RappelScroll() {
       const t = track.current, f = fig.current;
       if (!t || !f) return;
       const H = t.clientHeight, max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      const p = Math.min(1, Math.max(0, window.scrollY / max)), y = p * (H - 60);
+      const p = Math.min(1, Math.max(0, window.scrollY / max)), y = p * (H - 46);
       f.style.transform = `translateY(${y}px)`;
-      if (done.current) done.current.style.height = `${y + 24}px`;
+      if (done.current) done.current.style.height = `${y + 20}px`;
     };
     const onScroll = () => {
       update();
@@ -251,7 +251,7 @@ export function RappelScroll() {
     <div className="rappel" ref={track} aria-hidden="true">
       <div className="rappel-rope" /><div className="rappel-done" ref={done} />
       <div className="rappel-fig" ref={fig}>
-        <svg viewBox="0 0 48 60" width="42" height="52">
+        <svg viewBox="0 0 48 60" width="34" height="42">
           <g className="r-body">
             <g {...S}><path className="r-legA" d="M22 34 L40 38" /><path className="r-legB" d="M22 34 L39 46" /><path d="M20 16 L22 34" /><path d="M21 21 L24 8" /></g>
             <circle cx="17" cy="13" r="5.5" fill="#f5cba7" stroke="var(--ink)" strokeWidth="1.5" />

@@ -351,8 +351,8 @@ header.top h1 .brand > span { color: var(--accent); }
 /* Scroll de rapel */
 html { scrollbar-width: none; }
 html::-webkit-scrollbar { display: none; }
-.rappel { position: fixed; z-index: 20; right: env(safe-area-inset-right, 0px); top: 66px; bottom: 10px; width: 44px; pointer-events: none; }
-.rappel-rope, .rappel-done { position: absolute; left: 30px; top: 0; width: 3px; border-radius: 2px; }
+.rappel { position: fixed; z-index: 20; right: env(safe-area-inset-right, 0px); top: 66px; bottom: 10px; width: 30px; pointer-events: none; }
+.rappel-rope, .rappel-done { position: absolute; left: 19px; top: 0; width: 3px; border-radius: 2px; }
 .rappel-rope { bottom: 0; background: repeating-linear-gradient(var(--line) 0 6px, transparent 6px 9px); }
 .rappel-done { height: 0; background: var(--accent); }
 .rappel-fig { position: absolute; left: 0; top: 0; will-change: transform; }
@@ -366,4 +366,4 @@ html::-webkit-scrollbar { display: none; }
 @keyframes stepB { from { transform: rotate(14deg); } to { transform: rotate(-18deg); } }
 @keyframes bob { from { transform: translateY(-1px); } to { transform: translateY(1.5px); } }
 /* Dejar sitio a la cuerda en pantallas estrechas */
-@media (max-width: 860px) { .days { margin-right: 36px; } }
+@media (max-width: 860px) { .days { margin-right: 14px; } }
