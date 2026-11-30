@@ -112,7 +112,7 @@ export default function Home() {
       return { i, n: q.n + 1 };
     });
     pick();
-    const t = setInterval(pick, 10000);
+    const t = setInterval(pick, 15000);
     return () => clearInterval(t);
   }, []);
   useEffect(() => { setNow(new Date()); const t = setInterval(() => setNow(new Date()), 30000); return () => clearInterval(t); }, []);
