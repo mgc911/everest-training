@@ -2,7 +2,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { supabase, fetchEvents, friendlyError } from "@/lib/supabase";
 import { HOLIDAYS } from "@/lib/holidays";
-import { Avatar, AvatarEditor, seedAvatar, cleanAvatar } from "./avatar";
+import { Avatar, AvatarEditor, seedAvatar, cleanAvatar, randomAvatar } from "./avatar";
 import { YesIcon, MaybeIcon, XMark, ClimberLogo, RopeWall, Confetti, TodaySun, FridayBeer, EventClock, SleepyClimber, Ridge, Loader, GROUP_SIZE } from "./fun";
 
 const DAYS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
@@ -25,8 +25,7 @@ export default function Home() {
   const [form, setForm] = useState(null);
   const dlg = useRef(null);
   const [menu, setMenu] = useState(false);
-  const [edit, setEdit] = useState(null); // { name, avatar, err, saving, first }
-  const profDlg = useRef(null);
+  const [editing, setEditing] = useState(false); // página de perfil abierta
   const [toCancel, setToCancel] = useState(null); // evento pendiente de confirmar
   const cancelDlg = useRef(null);
 
@@ -64,10 +63,20 @@ export default function Home() {
     return () => document.removeEventListener("pointerdown", close);
   }, [menu]);
 
+  // El botón "atrás" del móvil cierra la página de perfil
+  useEffect(() => {
+    const onPop = () => setEditing(window.location.hash === "#perfil");
+    window.addEventListener("popstate", onPop);
+    if (window.location.hash === "#perfil") window.history.replaceState(null, "", window.location.pathname);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+  const closeProfile = () => { if (window.location.hash === "#perfil") window.history.back(); else setEditing(false); };
+
   function openProfile() {
     setMenu(false);
-    setEdit({ name, avatar: cleanAvatar(profile?.avatar) || seedAvatar(me), err: "" });
-    setTimeout(() => profDlg.current?.showModal(), 0);
+    setEditing(true);
+    window.history.pushState({ perfil: true }, "", "#perfil");
+    window.scrollTo(0, 0);
   }
 
   async function saveProfile(ed, done) {
@@ -175,7 +184,7 @@ export default function Home() {
     <div className="wrap">
       <header className="top">
         <h1><ClimberLogo /> <span className="brand">Everest <span>Training</span></span></h1>
-        {me && profile && !needsSetup && <button className="btn primary newev" onClick={() => openForm(todayKey)}>+ Evento</button>}
+        {me && profile && !needsSetup && !editing && <button className="btn primary newev" onClick={() => openForm(todayKey)}>+ Evento</button>}
         {session && (
           <div className="usermenu">
             <button className="who" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
@@ -207,11 +216,12 @@ export default function Home() {
 
       {error && <p className="err">{error}</p>}
 
-      {needsSetup && <ProfileSetup initialName={name} seed={me} onSave={saveProfile} />}
+      {needsSetup && <ProfilePage first initial={{ name, avatar: seedAvatar(me) }} onSave={saveProfile} />}
+      {!needsSetup && editing && profile && <ProfilePage initial={{ name, avatar: cleanAvatar(profile.avatar) || seedAvatar(me) }} onSave={(ed) => saveProfile(ed, closeProfile)} onBack={closeProfile} />}
 
       <Confetti burst={burst} />
-      {session && !needsSetup && events === null && !error && <Loader text="Buscando eventos…" />}
-      {session && profile && !needsSetup && <div className="days">
+      {session && !needsSetup && !editing && events === null && !error && <Loader text="Buscando eventos…" />}
+      {session && profile && !needsSetup && !editing && <div className="days">
         {days.map((d, i) => {
           const list = (events || []).filter((e) => e.date === d.key);
           const isMonday = d.date.getDay() === 1;
@@ -224,7 +234,9 @@ export default function Home() {
               <h2>
                 <span className={`dname${d.date.getDay() % 6 === 0 || HOLIDAYS[d.key] ? " weekend" : ""}`}>{d.key === todayKey && <><TodaySun />Hoy · </>}<span className="dlabel"><span className="ini">{d.label[0]}</span>{d.label.slice(1)}</span>{d.date.getDay() === 5 && <FridayBeer />}</span>
                 <small>{fmt(d.date)}</small>
-                {HOLIDAYS[d.key] && <span className="fest" title={HOLIDAYS[d.key]} aria-label={`Festivo: ${HOLIDAYS[d.key]}`}>Festivo<span className="fname"> · {HOLIDAYS[d.key]}</span></span>}
+                {HOLIDAYS[d.key]
+                  ? <span className="fest" title={`Festivo: ${HOLIDAYS[d.key]}`}><Pennant /><span className="fname">{HOLIDAYS[d.key]}</span></span>
+                  : d.date.getDay() % 6 === 0 && <span className="finde">finde</span>}
                 {list.length === 0 && events !== null && d.key === todayKey && <SleepyClimber />}
                 <span className="fill" />
                 {me && <button className="plus" onClick={() => openForm(d.key)} aria-label={`Proponer evento el ${d.label.toLowerCase()} ${fmt(d.date)}`} title="Proponer evento">+</button>}
@@ -299,25 +311,6 @@ export default function Home() {
         })()}
       </dialog>
 
-      <dialog ref={profDlg} className="profile-dlg" onClose={() => setEdit(null)}>
-        {edit && (
-          <form onSubmit={async (e) => {
-            e.preventDefault();
-            setEdit({ ...edit, saving: true, err: "" });
-            const r = await saveProfile(edit, () => profDlg.current?.close());
-            if (r.err) setEdit((x) => x && { ...x, saving: false, err: r.err });
-          }}>
-            <strong>Tu perfil</strong>
-            <label>Nombre<input value={edit.name} maxLength={60} required onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></label>
-            <AvatarEditor value={edit.avatar} onChange={(avatar) => setEdit({ ...edit, avatar })} />
-            {edit.err && <span className="err">{edit.err}</span>}
-            <div className="row" style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
-              <button type="button" className="btn" onClick={() => profDlg.current?.close()}>Cancelar</button>
-              <button className="btn primary" disabled={edit.saving}>{edit.saving ? "Guardando…" : "Guardar"}</button>
-            </div>
-          </form>
-        )}
-      </dialog>
 
       <dialog ref={dlg} onClose={() => setForm(null)}>
         {form && (
@@ -368,23 +361,50 @@ function People({ list }) {
   return <span className="people">{list.map((p) => <Person key={p.id} p={p} />)}</span>;
 }
 
-/** Primera vez: cada persona crea su avatar antes de ver los eventos */
-function ProfileSetup({ initialName, seed, onSave }) {
-  const [ed, setEd] = useState(() => ({ name: initialName || "", avatar: seedAvatar(seed || "") }));
+/** Página de perfil (primera vez y edición). Pensada para móvil: nombre y "Guardar" arriba,
+ *  para que sigan visibles cuando el teclado ocupa la parte de abajo de la pantalla. */
+function ProfilePage({ initial, first = false, onSave, onBack }) {
+  const [ed, setEd] = useState(initial);
   const [err, setErr] = useState("");
   const [saving, setSaving] = useState(false);
+  async function save(e) {
+    e?.preventDefault();
+    if (saving) return;
+    setSaving(true); setErr("");
+    const r = await onSave(ed);
+    if (r?.err) { setErr(r.err); setSaving(false); }
+  }
   return (
-    <form className="setup" onSubmit={async (e) => {
-      e.preventDefault(); setSaving(true); setErr("");
-      const r = await onSave(ed);
-      if (r.err) { setErr(r.err); setSaving(false); }
-    }}>
-      <h2>¡Bienvenido a la cordada! 🧗</h2>
-      <p>Antes de empezar, crea tu avatar. Así el grupo te reconocerá en cada evento. Podrás cambiarlo cuando quieras desde tu menú.</p>
-      <label>Tu nombre<input value={ed.name} maxLength={60} required onChange={(e) => setEd({ ...ed, name: e.target.value })} /></label>
-      <AvatarEditor value={ed.avatar} onChange={(avatar) => setEd({ ...ed, avatar })} />
+    <form className="ppage" onSubmit={save}>
+      <div className="ppage-bar">
+        {onBack ? <button type="button" className="back" onClick={onBack} aria-label="Volver">←</button> : <span className="back-sp" />}
+        <strong>{first ? "Crea tu avatar" : "Tu perfil"}</strong>
+        <button className="btn primary" disabled={saving}>{saving ? "Guardando…" : first ? "Entrar" : "Guardar"}</button>
+      </div>
+      {first && <p className="ppage-hi">¡Bienvenido a la cordada! 🧗 Así te reconocerá el grupo en cada evento. Podrás cambiarlo cuando quieras.</p>}
+      <div className="ppage-id">
+        <div className="ppage-av">
+          <Avatar avatar={ed.avatar} size={72} />
+          <button type="button" className="dice" onClick={() => setEd({ ...ed, avatar: randomAvatar() })} aria-label="Avatar al azar" title="Avatar al azar">🎲</button>
+        </div>
+        <label>Tu nombre
+          <input value={ed.name} maxLength={60} required enterKeyHint="done" autoComplete="nickname"
+            onChange={(e) => setEd({ ...ed, name: e.target.value })} />
+        </label>
+      </div>
       {err && <span className="err">{err}</span>}
-      <button className="btn primary big" disabled={saving}>{saving ? "Guardando…" : "Guardar y entrar"}</button>
+      <AvatarEditor preview={false} value={ed.avatar} onChange={(avatar) => setEd({ ...ed, avatar })} />
+      <button className="btn primary big ppage-bottom" disabled={saving}>{saving ? "Guardando…" : first ? "Guardar y entrar" : "Guardar cambios"}</button>
     </form>
+  );
+}
+
+/** Banderín de fiesta para los festivos */
+function Pennant() {
+  return (
+    <svg viewBox="0 0 22 14" width="22" height="14" aria-label="Festivo" role="img">
+      <path d="M1 2 Q11 6 21 2" fill="none" stroke="var(--muted)" strokeWidth="1" />
+      <path d="M3 2.6 L5 8 L7 3.5Z" fill="#e0703a" /><path d="M9 3.6 L11 9 L13 3.8Z" fill="#3b6fb6" /><path d="M15 3.4 L17 8.6 L19 2.9Z" fill="#2f7d4a" />
+    </svg>
   );
 }

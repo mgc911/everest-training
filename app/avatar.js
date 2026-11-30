@@ -127,15 +127,15 @@ export function Avatar({ avatar, size = 24, title, className = "", crop = false 
 }
 
 /** Editor: vista previa grande + selectores por categoría */
-export function AvatarEditor({ value, onChange }) {
+export function AvatarEditor({ value, onChange, preview = true }) {
   const a = cleanAvatar(value) || seedAvatar("");
   const set = (k, v) => onChange({ ...a, [k]: v });
   return (
     <div className="av-editor">
-      <div className="av-preview">
+      {preview && <div className="av-preview">
         <Avatar avatar={a} size={112} />
         <button type="button" className="btn small" onClick={() => onChange(randomAvatar())}>🎲 Sorpréndeme</button>
-      </div>
+      </div>}
       <div className="av-opts">
         {KEYS.map((k) => {
           const o = OPTIONS[k];
