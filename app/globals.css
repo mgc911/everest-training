@@ -407,4 +407,10 @@ html::-webkit-scrollbar { display: none; }
 @media (prefers-reduced-motion: reduce) { .lv-art *, .lv-tag i { animation: none !important; } }
 
 /* Frase de motivación */
-.quote { margin: -4px 0 2px; text-align: center; font-size: 13px; font-style: italic; color: var(--muted); text-wrap: balance; }
+.quote { margin: -6px 0 -4px; min-height: 1.4em; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 13px; line-height: 1.4; font-style: italic; color: var(--muted); overflow: hidden; }
+.quote-in { display: block; text-wrap: balance; }
+.quote + .sep { margin-top: 0; }
+@media (max-width: 600px) { .quote { min-height: 2.8em; } }
+.qw { display: inline-block; white-space: pre; opacity: 0; animation: qin .7s cubic-bezier(.3,1.5,.5,1) var(--d) forwards; }
+@keyframes qin { 0% { opacity: 0; transform: translateY(-14px) rotate(-8deg) scale(.7); filter: blur(4px); color: var(--accent); } 60% { opacity: 1; filter: blur(0); color: var(--accent); } 100% { opacity: 1; transform: none; color: var(--muted); } }
+@media (prefers-reduced-motion: reduce) { .qw { animation: none; opacity: 1; } }

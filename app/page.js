@@ -104,8 +104,17 @@ export default function Home() {
 
   // La fecha de hoy se calcula en el navegador (no en el build) para que siempre sea la real
   const [now, setNow] = useState(null);
-  const [quote, setQuote] = useState("");
-  useEffect(() => { setQuote(QUOTES[Math.floor(Math.random() * QUOTES.length)]); }, []);
+  const [quote, setQuote] = useState({ i: -1, n: 0 });
+  useEffect(() => {
+    const pick = () => setQuote((q) => {
+      let i = Math.floor(Math.random() * QUOTES.length);
+      if (i === q.i) i = (i + 1) % QUOTES.length;
+      return { i, n: q.n + 1 };
+    });
+    pick();
+    const t = setInterval(pick, 10000);
+    return () => clearInterval(t);
+  }, []);
   useEffect(() => { setNow(new Date()); const t = setInterval(() => setNow(new Date()), 30000); return () => clearInterval(t); }, []);
   const todayKey = now ? iso(now) : "";
   const days = useMemo(() => {
@@ -225,7 +234,13 @@ export default function Home() {
       <Confetti burst={burst} />
       {session && !needsSetup && !editing && events === null && !error && <Loader text="Buscando eventos…" />}
       {session && profile && !needsSetup && !editing && <div className="days">
-        {quote && <p className="quote">“{quote}”</p>}
+        {quote.i >= 0 && (
+          <p className="quote" aria-live="polite">
+            <span key={quote.n} className="quote-in">
+              {`“${QUOTES[quote.i]}”`.split(" ").map((w, k) => <span key={k} className="qw" style={{ "--d": `${k * 55}ms` }}>{w} </span>)}
+            </span>
+          </p>
+        )}
         {days.map((d, i) => {
           const list = (events || []).filter((e) => e.date === d.key);
           const isMonday = d.date.getDay() === 1;
