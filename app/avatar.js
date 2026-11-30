@@ -10,7 +10,7 @@ export const SHIRT = ["#c2531f", "#2f7d4a", "#3b6fb6", "#b07a00", "#8e5bb5", "#c
 export const OPTIONS = {
   bg: { label: "Fondo", n: BG.length, colors: BG },
   skin: { label: "Piel", n: SKIN.length, colors: SKIN },
-  hair: { label: "Pelo", n: 8, names: ["Calvo", "Corto", "Largo", "Moño", "Rizos", "Cresta", "Flequillo", "Coleta"] },
+  hair: { label: "Pelo", n: 10, names: ["Calvo", "Corto", "Largo", "Moño", "Rizos", "Cresta", "Flequillo", "Coleta", "Afro", "Trenzas"] },
   hairColor: { label: "Color de pelo", n: HAIR_COLOR.length, colors: HAIR_COLOR },
   eyes: { label: "Ojos", n: 6, names: ["Puntos", "Felices", "Guiño", "Dormidos", "Grandes", "Decididos"] },
   mouth: { label: "Boca", n: 6, names: ["Sonrisa", "Risa", "Seria", "Sorpresa", "Lengua", "Media sonrisa"] },
@@ -47,6 +47,8 @@ function Hair({ style, color, back }) {
   if (back) {
     if (style === 2) return <path d="M15 33 C15 18 49 18 49 33 L50 52 Q32 57 14 52 Z" fill={color} />;
     if (style === 7) return <path d="M46 30 Q56 36 52 50 Q49 44 45 40 Z" fill={color} />;
+    if (style === 8) return <circle cx="32" cy="27" r="22" fill={color} />;
+    if (style === 9) return <g fill={color}>{[[15.5, 0], [48.5, 1]].map(([x, k]) => <g key={k}>{[40, 46.5, 53].map((y) => <ellipse key={y} cx={x} cy={y} rx="3.6" ry="3.8" />)}<path d={`M${x - 1.5} 56 L${x} 61 L${x + 1.5} 56 Z`} /></g>)}</g>;
     return null;
   }
   switch (style) {
@@ -57,6 +59,8 @@ function Hair({ style, color, back }) {
     case 5: return <path d="M26 24 L28 12 L31 22 L33 9 L35 22 L38 12 L39 24 Q32 22 26 24 Z" fill={color} />;
     case 6: return <path d="M16.5 32 C15 17 49 17 47.5 32 Q46 27 44 25 Q38 31 26 30 Q21 29 19 26 Q17 28 16.5 32 Z" fill={color} />;
     case 7: return <path d="M16.5 31 C16 18 48 18 47.5 31 Q41 25 32 25 Q23 25 16.5 31 Z" fill={color} />;
+    case 8: return <path d="M17 31 C16 20 24 15 32 15 C40 15 48 20 47 31 Q44 24 38 23 Q32 26 26 23 Q20 24 17 31 Z" fill={color} />;
+    case 9: return <g fill={color}><path d="M16 36 C14 18 31 17 31.3 18.5 Q26 22 22 25 Q18 29 17.5 36 Z" /><path d="M48 36 C50 18 33 17 32.7 18.5 Q38 22 42 25 Q46 29 46.5 36 Z" /></g>;
     default: return null;
   }
 }
