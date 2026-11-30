@@ -3,7 +3,7 @@ import { useId } from "react";
 // Avatares minimalistas: cada usuario combina fondo, piel, pelo, ojos, boca, accesorio y camiseta.
 
 export const BG = ["#f2c6a0", "#bfe0c6", "#c4d7f2", "#f3d98b", "#e8b9b4", "#d6c8ef", "#cfe8e8", "#e6e0d3", "#3c4a5c", "#e0703a"];
-export const SKIN = ["#fde0c8", "#f5cba7", "#e8b48a", "#d29a6c", "#b57b4f", "#8d5a36", "#6b4226", "#4a2e1c"];
+export const SKIN = ["#fde0c8", "#f5cba7", "#e8b48a", "#d29a6c", "#c08552", "#a0673f", "#85532f", "#6e4428"];
 export const HAIR_COLOR = ["#1f1a17", "#4b3020", "#8a5a32", "#c98a3e", "#e8c46a", "#b9b6b0", "#c2531f", "#3b6fb6"];
 export const SHIRT = ["#c2531f", "#2f7d4a", "#3b6fb6", "#b07a00", "#8e5bb5", "#c0392b", "#1f2420", "#5aa5a5", "#d9a1b3", "#7a8b6f"];
 
