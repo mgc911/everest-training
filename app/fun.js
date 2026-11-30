@@ -220,3 +220,47 @@ export function EventClock({ time, size = 44 }) {
     </div>
   );
 }
+
+/** 11. Scroll de rapel: cuerda a la derecha y escalador de perfil que baja por la pared */
+export function RappelScroll() {
+  const fig = useRef(null), done = useRef(null), track = useRef(null);
+  useEffect(() => {
+    let idle;
+    const update = () => {
+      const t = track.current, f = fig.current;
+      if (!t || !f) return;
+      const H = t.clientHeight, max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const p = Math.min(1, Math.max(0, window.scrollY / max)), y = p * (H - 60);
+      f.style.transform = `translateY(${y}px)`;
+      if (done.current) done.current.style.height = `${y + 24}px`;
+    };
+    const onScroll = () => {
+      update();
+      fig.current?.classList.add("moving");
+      clearTimeout(idle);
+      idle = setTimeout(() => fig.current?.classList.remove("moving"), 160);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", update);
+    const ro = new ResizeObserver(update); ro.observe(document.body);
+    return () => { window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", update); ro.disconnect(); clearTimeout(idle); };
+  }, []);
+  const S = { stroke: "var(--ink)", strokeLinecap: "round", fill: "none", strokeWidth: 3 };
+  return (
+    <div className="rappel" ref={track} aria-hidden="true">
+      <div className="rappel-rope" /><div className="rappel-done" ref={done} />
+      <div className="rappel-fig" ref={fig}>
+        <svg viewBox="0 0 48 60" width="42" height="52">
+          <g className="r-body">
+            <g {...S}><path className="r-legA" d="M22 34 L40 38" /><path className="r-legB" d="M22 34 L39 46" /><path d="M20 16 L22 34" /><path d="M21 21 L24 8" /></g>
+            <circle cx="17" cy="13" r="5.5" fill="#f5cba7" stroke="var(--ink)" strokeWidth="1.5" />
+            <path d="M11.5 12 Q16 4.5 22.5 11 Z" fill="var(--accent)" stroke="var(--ink)" strokeWidth="1.2" />
+            <rect x="18" y="28" width="8" height="5" rx="2" fill="var(--accent)" transform="rotate(10 22 30)" />
+            <path d="M10 20 Q6 26 10 31 L16 30 L15 20Z" fill="#3b6fb6" />
+          </g>
+        </svg>
+      </div>
+    </div>
+  );
+}

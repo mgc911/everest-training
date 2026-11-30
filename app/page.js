@@ -3,7 +3,7 @@ import { Fragment, useEffect, useMemo, useRef, useState, useCallback } from "rea
 import { supabase, fetchEvents, friendlyError } from "@/lib/supabase";
 import { HOLIDAYS } from "@/lib/holidays";
 import { Avatar, AvatarEditor, seedAvatar, cleanAvatar, randomAvatar } from "./avatar";
-import { YesIcon, MaybeIcon, XMark, ClimberLogo, RopeWall, Confetti, TodaySun, FridayBeer, EventClock, SleepyClimber, Ridge, Loader, GROUP_SIZE } from "./fun";
+import { YesIcon, MaybeIcon, XMark, ClimberLogo, RopeWall, Confetti, TodaySun, FridayBeer, EventClock, RappelScroll, SleepyClimber, Ridge, Loader, GROUP_SIZE } from "./fun";
 
 const DAYS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 const pad = (n) => String(n).padStart(2, "0");
@@ -285,6 +285,7 @@ export default function Home() {
         })}
         <div ref={sentinel}><Loader text="Cargando más días…" /></div>
       </div>}
+      {session && profile && !needsSetup && !editing && <RappelScroll />}
 
       <dialog ref={cancelDlg} className="confirm-dlg" onClose={() => setToCancel(null)}>
         {toCancel && (() => {
