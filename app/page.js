@@ -384,6 +384,7 @@ const QUOTES = [
   "Subir una azul, no se merece un aplauso.",
   "Máxima altura, Máxima locura.",
   "El mes que viene venimos 2 veces por semana.",
+  "No es miedo a saltar, es respeto a la gravedad",
 ];
 
 function livePhase(ev, now, todayKey) {
