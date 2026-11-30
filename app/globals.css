@@ -315,3 +315,7 @@ header.top h1 .brand > span { color: var(--accent); }
 .ev.cancelled .evclock b { font-size: 11px; }
 .ev.cancelled { grid-template-columns: 44px 1fr; }
 .confirm-ev { grid-template-columns: 52px 1fr; }
+
+/* Etiqueta de festivo */
+.fest { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: system-ui, sans-serif; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--weekend); background: color-mix(in srgb, var(--weekend) 12%, transparent); border: 1px solid color-mix(in srgb, var(--weekend) 35%, transparent); border-radius: 999px; padding: 2px 8px; }
+.fest .fname { text-transform: none; letter-spacing: 0; font-weight: 600; }

@@ -1,6 +1,7 @@
 "use client";
 import { Fragment, useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { supabase, fetchEvents, friendlyError } from "@/lib/supabase";
+import { HOLIDAYS } from "@/lib/holidays";
 import { Avatar, AvatarEditor, seedAvatar, cleanAvatar } from "./avatar";
 import { YesIcon, MaybeIcon, XMark, ClimberLogo, RopeWall, Confetti, TodaySun, FridayBeer, EventClock, SleepyClimber, Ridge, Loader, GROUP_SIZE } from "./fun";
 
@@ -221,8 +222,9 @@ export default function Home() {
             )}
             <section className={`day${d.key === todayKey ? " today" : ""}${list.length === 0 && events !== null ? " empty" : ""}`}>
               <h2>
-                <span className={`dname${d.date.getDay() % 6 === 0 ? " weekend" : ""}`}>{d.key === todayKey && <><TodaySun />Hoy · </>}<span className="dlabel"><span className="ini">{d.label[0]}</span>{d.label.slice(1)}</span>{d.date.getDay() === 5 && <FridayBeer />}</span>
+                <span className={`dname${d.date.getDay() % 6 === 0 || HOLIDAYS[d.key] ? " weekend" : ""}`}>{d.key === todayKey && <><TodaySun />Hoy · </>}<span className="dlabel"><span className="ini">{d.label[0]}</span>{d.label.slice(1)}</span>{d.date.getDay() === 5 && <FridayBeer />}</span>
                 <small>{fmt(d.date)}</small>
+                {HOLIDAYS[d.key] && <span className="fest" title={HOLIDAYS[d.key]} aria-label={`Festivo: ${HOLIDAYS[d.key]}`}>Festivo<span className="fname"> · {HOLIDAYS[d.key]}</span></span>}
                 {list.length === 0 && events !== null && d.key === todayKey && <SleepyClimber />}
                 <span className="fill" />
                 {me && <button className="plus" onClick={() => openForm(d.key)} aria-label={`Proponer evento el ${d.label.toLowerCase()} ${fmt(d.date)}`} title="Proponer evento">+</button>}
