@@ -1,0 +1,146 @@
+-- Everest Training: esquema de base de datos (Supabase / Postgres)
+
+-- Perfiles: nombre visible de cada usuario (sale de su cuenta de Google)
+create table public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  name text not null check (char_length(name) between 1 and 60),
+  avatar_url text,
+  created_at timestamptz not null default now()
+);
+
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.profiles (id, name, avatar_url)
+  values (
+    new.id,
+    left(coalesce(new.raw_user_meta_data->>'full_name', new.raw_user_meta_data->>'name', split_part(new.email, '@', 1), 'Escalador'), 60),
+    new.raw_user_meta_data->>'avatar_url'
+  )
+  on conflict (id) do nothing;
+  return new;
+end $$;
+
+create trigger on_auth_user_created after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- Eventos
+create table public.events (
+  id uuid primary key default gen_random_uuid(),
+  title text not null default 'Rocódromo' check (char_length(title) between 1 and 80),
+  date date not null,
+  time time not null,
+  notes text not null default '' check (char_length(notes) <= 200),
+  created_by uuid references auth.users(id) on delete set null default auth.uid(),
+  created_by_name text not null check (char_length(created_by_name) between 1 and 60),
+  created_at timestamptz not null default now()
+);
+create index events_date_idx on public.events (date);
+create index events_created_by_idx on public.events (created_by);
+
+-- Respuestas (una por persona y evento)
+create table public.rsvps (
+  id bigint generated always as identity primary key,
+  event_id uuid not null references public.events(id) on delete cascade,
+  user_id uuid references auth.users(id) on delete cascade default auth.uid(),
+  name text not null check (char_length(name) between 1 and 60),
+  status text not null check (status in ('yes', 'maybe', 'no')),
+  updated_at timestamptz not null default now()
+);
+alter table public.rsvps add constraint rsvps_event_user_uq unique (event_id, user_id);
+create unique index rsvps_event_legacy_name_uq on public.rsvps (event_id, name) where user_id is null;
+create index rsvps_user_idx on public.rsvps (user_id);
+
+-- El nombre siempre sale del perfil, nunca de lo que mande el navegador
+create or replace function public.stamp_identity() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare uname text;
+begin
+  if auth.uid() is null then return new; end if; -- migraciones / tareas internas
+  select name into uname from public.profiles where id = auth.uid();
+  if tg_table_name = 'events' then
+    new.created_by := auth.uid();
+    new.created_by_name := coalesce(uname, 'Escalador');
+  else
+    new.user_id := auth.uid();
+    new.name := coalesce(uname, 'Escalador');
+    new.updated_at := now();
+  end if;
+  return new;
+end $$;
+
+create trigger events_stamp before insert on public.events
+  for each row execute function public.stamp_identity();
+create trigger rsvps_stamp before insert or update on public.rsvps
+  for each row execute function public.stamp_identity();
+
+-- Límite de peticiones: 10 eventos por hora y 60 respuestas por hora por persona
+create table public.rate_log (
+  user_id uuid not null,
+  kind text not null,
+  at timestamptz not null default now()
+);
+create index rate_log_idx on public.rate_log (user_id, kind, at);
+
+create or replace function public.rate_limit() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare k text; lim int; n int;
+begin
+  if auth.uid() is null then return new; end if;
+  if tg_table_name = 'events' then k := 'event'; lim := 10; else k := 'rsvp'; lim := 60; end if;
+  select count(*) into n from public.rate_log
+    where user_id = auth.uid() and kind = k and at > now() - interval '1 hour';
+  if n >= lim then
+    raise exception 'Has hecho demasiados cambios seguidos. Espera un rato e inténtalo de nuevo.' using errcode = 'P0001';
+  end if;
+  insert into public.rate_log (user_id, kind) values (auth.uid(), k);
+  return new;
+end $$;
+
+create trigger events_rate before insert on public.events
+  for each row execute function public.rate_limit();
+create trigger rsvps_rate before insert or update on public.rsvps
+  for each row execute function public.rate_limit();
+
+-- No se pueden crear eventos en el pasado ni a más de un año vista
+create or replace function public.check_event_date() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if auth.uid() is not null and (new.date < current_date - 1 or new.date > current_date + 366) then
+    raise exception 'La fecha del evento no es válida.' using errcode = 'P0001';
+  end if;
+  return new;
+end $$;
+create trigger events_date_check before insert on public.events
+  for each row execute function public.check_event_date();
+
+-- Seguridad a nivel de fila: solo usuarios con sesión iniciada
+alter table public.profiles enable row level security;
+alter table public.events enable row level security;
+alter table public.rsvps enable row level security;
+alter table public.rate_log enable row level security; -- sin políticas: nadie la lee desde fuera
+
+create policy "perfiles visibles con sesión" on public.profiles for select to authenticated using (true);
+
+create policy "eventos visibles con sesión" on public.events for select to authenticated using (true);
+create policy "crear eventos propios" on public.events for insert to authenticated with check (created_by = (select auth.uid()));
+create policy "borrar solo tus eventos" on public.events for delete to authenticated using (created_by = (select auth.uid()));
+
+create policy "respuestas visibles con sesión" on public.rsvps for select to authenticated using (true);
+create policy "responder solo por ti" on public.rsvps for insert to authenticated with check (user_id = (select auth.uid()));
+create policy "cambiar solo tu respuesta" on public.rsvps for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+create policy "borrar solo tu respuesta" on public.rsvps for delete to authenticated using (user_id = (select auth.uid()));
+
+revoke all on public.rate_log from anon, authenticated;
+revoke all on public.events, public.rsvps, public.profiles from anon;
+grant select, insert, delete on public.events to authenticated;
+grant select, insert, update, delete on public.rsvps to authenticated;
+grant select on public.profiles to authenticated;
+revoke update on public.events from authenticated;
+
+-- Limpieza automática: cada noche borra eventos de hace más de 30 días
+create extension if not exists pg_cron;
+select cron.schedule('limpiar-eventos-antiguos', '15 3 * * *', $$
+  delete from public.events where date < current_date - 30;
+  delete from public.rate_log where at < now() - interval '1 day';
+$$);
