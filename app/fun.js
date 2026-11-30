@@ -48,7 +48,7 @@ export function ClimberLogo() {
 }
 
 /** 3. Pared con cuerda que sube según cuánta gente va; bandera al llegar al grupo */
-export const GROUP_SIZE = 4;
+export const GROUP_SIZE = 6;
 export function RopeWall({ count }) {
   const pct = Math.min(count / GROUP_SIZE, 1);
   const top = 8, bottom = 70;
