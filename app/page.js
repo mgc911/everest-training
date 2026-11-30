@@ -348,13 +348,15 @@ function Person({ p, size = 20 }) {
 /** Fila de avatares superpuestos + nombres resumidos */
 function Crowd({ cls, icon, label, list, empty }) {
   const names = list.map((p) => p.name.split(" ")[0]);
-  const text = names.length <= 3 ? names.join(", ") : `${names.slice(0, 2).join(", ")} y ${names.length - 2} más`;
+  const extra = list.length > 6 ? list.length - 6 : 0;
   return (
     <div className={`crowd ${cls}`} title={list.map((p) => p.name).join(", ")}>
-      {icon}
-      <span className="lbl">{label} ({list.length})</span>
-      {list.length > 0 && <span className="stack">{list.slice(0, 6).map((p) => <Avatar key={p.id} avatar={p.avatar} title={p.name} size={24} />)}</span>}
-      <span className="names">{list.length ? text : empty}</span>
+      <div className="crowd-top">
+        {icon}
+        <span className="lbl">{label} ({list.length})</span>
+        {list.length > 0 && <span className="stack">{list.slice(0, 6).map((p) => <Avatar key={p.id} avatar={p.avatar} title={p.name} size={24} />)}{extra > 0 && <span className="more">+{extra}</span>}</span>}
+      </div>
+      <div className="names">{list.length ? names.join(", ") : empty}</div>
     </div>
   );
 }
