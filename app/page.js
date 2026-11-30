@@ -26,6 +26,8 @@ export default function Home() {
   const [menu, setMenu] = useState(false);
   const [edit, setEdit] = useState(null); // { name, avatar, err, saving, first }
   const profDlg = useRef(null);
+  const [toCancel, setToCancel] = useState(null); // evento pendiente de confirmar
+  const cancelDlg = useRef(null);
 
   // Sesión de Google (Supabase Auth)
   useEffect(() => {
@@ -257,7 +259,7 @@ export default function Home() {
                           <button aria-pressed={mine === "maybe"} className={`maybe${mine === "maybe" ? " on" : ""}`} onClick={() => rsvp(ev.id, "maybe")}>{(() => { const a = tap?.id === ev.id && tap.status === "maybe"; return <MaybeIcon key={a ? tap.n : "s"} anim={a ? "swing" : null} />; })()}Puede que sí</button>
                           <button aria-pressed={mine === "no"} className={`no${mine === "no" ? " on" : ""}`} onClick={() => rsvp(ev.id, "no")}>{(() => { const a = tap?.id === ev.id && tap.status === "no"; return <XMark key={a ? tap.n : "s"} anim={a} />; })()}No voy</button>
                         </div>
-                        {ev.createdById === me && <button className="linkbtn" onClick={() => cancelEvent(ev.id)}>Cancelar evento</button>}
+                        {ev.createdById === me && <button className="linkbtn" onClick={() => { setToCancel(ev); setTimeout(() => cancelDlg.current?.showModal(), 0); }}>Cancelar evento</button>}
                       </div>
                     )}
                   </div>
@@ -269,6 +271,32 @@ export default function Home() {
         })}
         <div ref={sentinel}><Loader text="Cargando más días…" /></div>
       </div>}
+
+      <dialog ref={cancelDlg} className="confirm-dlg" onClose={() => setToCancel(null)}>
+        {toCancel && (() => {
+          const d = new Date(toCancel.date + "T00:00");
+          const others = [...toCancel.going, ...toCancel.maybe, ...toCancel.notGoing].filter((p) => p.id !== me).length;
+          return (
+            <form method="dialog" onSubmit={(e) => { e.preventDefault(); cancelEvent(toCancel.id); cancelDlg.current?.close(); }}>
+              <strong>¿Cancelar este evento?</strong>
+              <div className="confirm-ev">
+                <div className="when"><b>{toCancel.time.slice(0, 2)}</b><span>{toCancel.time.slice(3, 5)}</span></div>
+                <div>
+                  <div className="t">{toCancel.title}</div>
+                  <div className="meta">{DAYS[(d.getDay() + 6) % 7]} {d.toLocaleDateString("es-ES", { day: "numeric", month: "long" })} a las {toCancel.time}</div>
+                </div>
+              </div>
+              <p className="meta">{others > 0
+                ? `${others === 1 ? "Ya ha respondido 1 persona: verá" : `Ya han respondido ${others} personas: verán`} el evento como cancelado.`
+                : "Nadie más ha respondido todavía, así que el evento desaparecerá."} No se puede deshacer.</p>
+              <div className="row" style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+                <button type="button" className="btn" onClick={() => cancelDlg.current?.close()} autoFocus>No, mantenerlo</button>
+                <button className="btn danger">Sí, cancelar evento</button>
+              </div>
+            </form>
+          );
+        })()}
+      </dialog>
 
       <dialog ref={profDlg} className="profile-dlg" onClose={() => setEdit(null)}>
         {edit && (

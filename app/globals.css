@@ -293,3 +293,14 @@ header.top h1 .brand { color: var(--ink); }
 header.top h1 .brand > span { color: var(--accent); }
 .crowd { flex-wrap: nowrap; }
 .ppl > .crowd { flex-wrap: nowrap; }
+
+/* Confirmación de cancelar */
+.confirm-dlg form { gap: 12px; }
+.confirm-ev { display: grid; grid-template-columns: 58px 1fr; gap: 12px; align-items: center; background: var(--chalk); border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
+.confirm-ev .when { background: var(--card); border: 1px solid var(--line); border-radius: 10px; text-align: center; padding: 6px 0 5px; line-height: 1; box-shadow: inset 0 3px 0 var(--accent); font-family: var(--display); }
+.confirm-ev .when b { display: block; font-size: 24px; font-weight: 800; }
+.confirm-ev .when span { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-top: 2px; }
+.confirm-ev .t { font-family: var(--display); font-size: 17px; font-weight: 700; }
+.confirm-ev .meta { color: var(--muted); font-size: 14px; }
+.confirm-dlg p.meta { margin: 0; color: var(--muted); font-size: 13px; }
+.btn.danger { background: var(--no); border-color: var(--no); color: #fff; font-weight: 600; }
