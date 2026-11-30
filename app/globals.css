@@ -304,3 +304,14 @@ header.top h1 .brand > span { color: var(--accent); }
 .confirm-ev .meta { color: var(--muted); font-size: 14px; }
 .confirm-dlg p.meta { margin: 0; color: var(--muted); font-size: 13px; }
 .btn.danger { background: var(--no); border-color: var(--no); color: #fff; font-weight: 600; }
+
+/* Reloj del evento */
+.evclock { display: flex; flex-direction: column; align-items: center; gap: 3px; font-family: var(--display); line-height: 1; }
+.evclock b { font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
+.evclock svg { overflow: visible; }
+.evclock line[class^="hand"] { transform-box: view-box; transform-origin: 22px 22px; transform: rotate(var(--a)); animation: clockset .9s cubic-bezier(.3,1.4,.5,1) both; }
+.evclock .hand-m { animation-duration: 1.1s; }
+@keyframes clockset { from { transform: rotate(calc(var(--a) - 360deg)); } to { transform: rotate(var(--a)); } }
+.ev.cancelled .evclock b { font-size: 11px; }
+.ev.cancelled { grid-template-columns: 44px 1fr; }
+.confirm-ev { grid-template-columns: 52px 1fr; }

@@ -2,7 +2,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { supabase, fetchEvents, friendlyError } from "@/lib/supabase";
 import { Avatar, AvatarEditor, seedAvatar, cleanAvatar } from "./avatar";
-import { YesIcon, MaybeIcon, XMark, ClimberLogo, RopeWall, Confetti, TodaySun, FridayBeer, SleepyClimber, Ridge, Loader, GROUP_SIZE } from "./fun";
+import { YesIcon, MaybeIcon, XMark, ClimberLogo, RopeWall, Confetti, TodaySun, FridayBeer, EventClock, SleepyClimber, Ridge, Loader, GROUP_SIZE } from "./fun";
 
 const DAYS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 const pad = (n) => String(n).padStart(2, "0");
@@ -229,10 +229,9 @@ export default function Home() {
               </h2>
               {list.map((ev) => {
                 const mine = ev.mine;
-                const [hh, mm] = ev.time.split(":");
                 if (ev.cancelled) return (
                   <div key={ev.id} className="ev cancelled">
-                    <div className="when"><b>{hh}</b><span>{mm}</span></div>
+                    <EventClock time={ev.time} size={30} />
                     <div className="body">
                       <div className="t"><s>{ev.title}</s> - <Person p={ev.creator} size={18} /></div>
                       <div className="meta">🚫 Este evento ha sido cancelado</div>
@@ -241,7 +240,7 @@ export default function Home() {
                 );
                 return (
                   <div key={ev.id} className="ev">
-                    <div className="when"><b>{hh}</b><span>{mm}</span></div>
+                    <EventClock time={ev.time} />
                     <div className="body">
                       <div className="t">{ev.title} - <Person p={ev.creator} size={20} /></div>
                       {ev.place && <div className="meta">{ev.place}</div>}
@@ -280,7 +279,7 @@ export default function Home() {
             <form method="dialog" onSubmit={(e) => { e.preventDefault(); cancelEvent(toCancel.id); cancelDlg.current?.close(); }}>
               <strong>¿Cancelar este evento?</strong>
               <div className="confirm-ev">
-                <div className="when"><b>{toCancel.time.slice(0, 2)}</b><span>{toCancel.time.slice(3, 5)}</span></div>
+                <EventClock time={toCancel.time} />
                 <div>
                   <div className="t">{toCancel.title}</div>
                   <div className="meta">{DAYS[(d.getDay() + 6) % 7]} {d.toLocaleDateString("es-ES", { day: "numeric", month: "long" })} a las {toCancel.time}</div>

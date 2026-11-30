@@ -202,3 +202,21 @@ export function FridayBeer() {
     </svg>
   );
 }
+
+/** 10. Reloj analógico con las agujas en la hora del evento */
+export function EventClock({ time, size = 44 }) {
+  const [h, m] = time.split(":").map(Number);
+  const hourA = ((h % 12) + m / 60) * 30, minA = m * 6;
+  return (
+    <div className="evclock">
+      <svg viewBox="0 0 44 44" width={size} height={size} aria-hidden="true">
+        <circle cx="22" cy="22" r="19" fill="var(--card)" stroke="var(--ink)" strokeWidth="2" />
+        {[0, 90, 180, 270].map((r) => <line key={r} x1="22" y1="5" x2="22" y2="8" stroke="var(--muted)" strokeWidth="2" strokeLinecap="round" transform={`rotate(${r} 22 22)`} />)}
+        <line className="hand-h" x1="22" y1="22" x2="22" y2="12.5" stroke="var(--ink)" strokeWidth="3" strokeLinecap="round" style={{ "--a": `${hourA}deg` }} />
+        <line className="hand-m" x1="22" y1="22" x2="22" y2="8" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" style={{ "--a": `${minA}deg` }} />
+        <circle cx="22" cy="22" r="2" fill="var(--ink)" />
+      </svg>
+      <b>{time}</b>
+    </div>
+  );
+}
