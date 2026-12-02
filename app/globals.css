@@ -414,3 +414,26 @@ html::-webkit-scrollbar { display: none; }
 .qw { display: inline-block; white-space: pre; opacity: 0; animation: qin .7s cubic-bezier(.3,1.5,.5,1) var(--d) forwards; }
 @keyframes qin { 0% { opacity: 0; transform: translateY(-14px) rotate(-8deg) scale(.7); filter: blur(4px); color: var(--accent); } 60% { opacity: 1; filter: blur(0); color: var(--accent); } 100% { opacity: 1; transform: none; color: var(--muted); } }
 @media (prefers-reduced-motion: reduce) { .qw { animation: none; opacity: 1; } }
+
+/* Panel de administración */
+.adm { max-width: 720px; }
+.adm-users, .adm-kinds { display: flex; flex-wrap: wrap; gap: 6px; }
+.adm-users button, .adm-kinds button { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 4px 10px 4px 6px; font-size: 14px; cursor: pointer; }
+.adm-kinds button { padding: 4px 10px; font-size: 13px; }
+.adm-users button small { color: var(--muted); font-size: 12px; }
+.adm-users button.on, .adm-kinds button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.adm-users button.on small { color: inherit; opacity: .8; }
+.adm-day { background: var(--card); border-radius: 14px; padding: 10px 12px; box-shadow: var(--shadow); }
+.adm-day h3 { margin: 0 0 6px; font-family: var(--display); font-size: 14px; color: var(--muted); text-transform: capitalize; }
+.adm-day ul { list-style: none; margin: 0; padding: 0; }
+.adm-day li { display: flex; align-items: flex-start; gap: 8px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.4; }
+.adm-day li:first-child { border-top: 0; }
+.adm-day li > .avatar-svg, .adm-day li > svg { flex: none; }
+.adm-ic { flex: none; width: 20px; text-align: center; }
+.adm-time { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 40px; }
+.adm-txt { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.adm-when { color: var(--muted); }
+.adm-st { font-weight: 600; }
+.adm-st.yes { color: var(--yes); } .adm-st.maybe { color: var(--maybe); } .adm-st.no { color: var(--no); }
+.adm-rec { margin-left: 6px; font-size: 11px; color: var(--muted); border: 1px dashed var(--line); border-radius: 999px; padding: 0 6px; white-space: nowrap; }
+@media (max-width: 480px) { .adm-day li { flex-wrap: wrap; } .adm-txt { flex-basis: calc(100% - 28px); margin-left: 28px; } }

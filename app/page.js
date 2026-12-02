@@ -2,6 +2,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { supabase, fetchEvents, friendlyError } from "@/lib/supabase";
 import { HOLIDAYS } from "@/lib/holidays";
+import AdminPage from "./admin";
 import { Avatar, AvatarEditor, seedAvatar, cleanAvatar, randomAvatar } from "./avatar";
 import { YesIcon, MaybeIcon, XMark, ClimberLogo, RopeWall, Confetti, TodaySun, FridayBeer, EventClock, RappelScroll, LiveArt, SleepyClimber, Ridge, Loader, GROUP_SIZE } from "./fun";
 
@@ -26,6 +27,8 @@ export default function Home() {
   const dlg = useRef(null);
   const [menu, setMenu] = useState(false);
   const [editing, setEditing] = useState(false); // página de perfil abierta
+  const [adminOpen, setAdminOpen] = useState(false); // página de administración abierta
+  const [isAdmin, setIsAdmin] = useState(false);
   const [toCancel, setToCancel] = useState(null); // evento pendiente de confirmar
   const cancelDlg = useRef(null);
 
@@ -36,7 +39,9 @@ export default function Home() {
     return () => sub.subscription.unsubscribe();
   }, []);
   useEffect(() => {
-    if (!me) { setProfile(null); return; }
+    if (!me) { setProfile(null); setIsAdmin(false); return; }
+    // El botón solo se enseña al admin; la base de datos (RLS) es la que de verdad protege el registro
+    supabase.rpc("is_admin").then(({ data }) => setIsAdmin(data === true));
     supabase.from("profiles").select("name, avatar").eq("id", me).single()
       .then(({ data }) => setProfile(data || { name: session.user.user_metadata?.full_name || "Escalador", avatar: null }));
   }, [me]);
@@ -65,15 +70,24 @@ export default function Home() {
 
   // El botón "atrás" del móvil cierra la página de perfil
   useEffect(() => {
-    const onPop = () => setEditing(window.location.hash === "#perfil");
+    const onPop = () => { setEditing(window.location.hash === "#perfil"); setAdminOpen(window.location.hash === "#admin"); };
     window.addEventListener("popstate", onPop);
-    if (window.location.hash === "#perfil") window.history.replaceState(null, "", window.location.pathname);
+    if (["#perfil", "#admin"].includes(window.location.hash)) window.history.replaceState(null, "", window.location.pathname);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
   const closeProfile = () => { if (window.location.hash === "#perfil") window.history.back(); else setEditing(false); };
+  const closeAdmin = () => { if (window.location.hash === "#admin") window.history.back(); else setAdminOpen(false); };
+  function openAdmin() {
+    setMenu(false);
+    setEditing(false);
+    setAdminOpen(true);
+    window.history.pushState({ admin: true }, "", "#admin");
+    window.scrollTo(0, 0);
+  }
 
   function openProfile() {
     setMenu(false);
+    setAdminOpen(false);
     setEditing(true);
     window.history.pushState({ perfil: true }, "", "#perfil");
     window.scrollTo(0, 0);
@@ -195,7 +209,7 @@ export default function Home() {
     <div className="wrap">
       <header className="top">
         <h1><ClimberLogo /> <span className="brand">Everest <span>Training</span></span></h1>
-        {me && profile && !needsSetup && !editing && <button className="btn primary newev" onClick={() => openForm(todayKey)}>+ Evento</button>}
+        {me && profile && !needsSetup && !editing && !adminOpen && <button className="btn primary newev" onClick={() => openForm(todayKey)}>+ Evento</button>}
         {session && (
           <div className="usermenu">
             <button className="who" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
@@ -206,6 +220,7 @@ export default function Home() {
             {menu && (
               <div className="menu" role="menu">
                 <button role="menuitem" onClick={openProfile}>🎨 Editar avatar y nombre</button>
+                {isAdmin && <button role="menuitem" onClick={openAdmin}>🛡️ Admin</button>}
                 <a role="menuitem" href="https://wa.me/34604926762" target="_blank" rel="noopener noreferrer" onClick={() => setMenu(false)}>💬 Contacta con climbpro</a>
                 <button role="menuitem" onClick={signOut}>🚪 Salir</button>
               </div>
@@ -229,11 +244,12 @@ export default function Home() {
       {error && <p className="err">{error}</p>}
 
       {needsSetup && <ProfilePage first initial={{ name, avatar: seedAvatar(me) }} onSave={saveProfile} />}
+      {!needsSetup && adminOpen && isAdmin && <AdminPage onBack={closeAdmin} />}
       {!needsSetup && editing && profile && <ProfilePage initial={{ name, avatar: cleanAvatar(profile.avatar) || seedAvatar(me) }} onSave={(ed) => saveProfile(ed, closeProfile)} onBack={closeProfile} />}
 
       <Confetti burst={burst} />
-      {session && !needsSetup && !editing && events === null && !error && <Loader text="Buscando eventos…" />}
-      {session && profile && !needsSetup && !editing && <div className="days">
+      {session && !needsSetup && !editing && !adminOpen && events === null && !error && <Loader text="Buscando eventos…" />}
+      {session && profile && !needsSetup && !editing && !adminOpen && <div className="days">
         {quote.i >= 0 && (
           <p className="quote" aria-live="polite">
             <span key={quote.n} className="quote-in">
@@ -319,7 +335,7 @@ export default function Home() {
         })}
         <div ref={sentinel}><Loader text="Cargando más días…" /></div>
       </div>}
-      {session && profile && !needsSetup && !editing && <RappelScroll />}
+      {session && profile && !needsSetup && !editing && !adminOpen && <RappelScroll />}
 
       <dialog ref={cancelDlg} className="confirm-dlg" onClose={() => setToCancel(null)}>
         {toCancel && (() => {
