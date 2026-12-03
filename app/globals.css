@@ -437,3 +437,17 @@ html::-webkit-scrollbar { display: none; }
 .adm-st.yes { color: var(--yes); } .adm-st.maybe { color: var(--maybe); } .adm-st.no { color: var(--no); }
 .adm-rec { margin-left: 6px; font-size: 11px; color: var(--muted); border: 1px dashed var(--line); border-radius: 999px; padding: 0 6px; white-space: nowrap; }
 @media (max-width: 480px) { .adm-day li { flex-wrap: wrap; } .adm-txt { flex-basis: calc(100% - 28px); margin-left: 28px; } }
+
+/* Página de asistencia */
+.asis-range { margin: -4px 0 0; color: var(--muted); font-size: 13px; text-transform: capitalize; }
+.asis-list { list-style: none; margin: 0; padding: 6px 12px; background: var(--card); border-radius: 14px; box-shadow: var(--shadow); }
+.asis-list li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); }
+.asis-list li:first-child { border-top: 0; }
+.asis-list li.zero { opacity: .55; }
+.asis-list li > .avatar-svg, .asis-list li > svg { flex: none; }
+.asis-pos { flex: none; width: 18px; text-align: right; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.asis-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; font-size: 14px; overflow-wrap: anywhere; }
+.asis-name small { color: var(--muted); font-size: 12px; }
+.asis-bar { display: block; height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.asis-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width .3s ease; }
+.asis-n { flex: none; min-width: 32px; text-align: right; font-family: var(--display); font-size: 22px; font-variant-numeric: tabular-nums; }
